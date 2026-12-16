@@ -2,6 +2,51 @@
 
 [Back to the project](README.md) · [Progressive training](contexts/growth/README.md) · [Run instructions](#reproduce-the-experiments)
 
+## Long runs with identical initialization
+
+[Open the depth-growth notebook in Colab](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/depth.ipynb). The two switches use the recorded revisions directly. Both runs require a CUDA GPU and enough memory for a full 113.85M update. The notebook uses the installed PyTorch runtime. The measured T4 used PyTorch 2.14.1+cu130. Use a separate environment for these experiments. The earlier MLX experiments remain available in [the original notebook](colab.ipynb).
+
+### Reproduce the two schedules
+
+Use a full Git clone and the CUDA build of PyTorch for your driver, with NumPy installed. Set `OMP_NUM_THREADS=2` and `OPENBLAS_NUM_THREADS=1` for the measured thread settings. The following commands run the current implementation in new output directories. Each pair gets the same complete starting state, byte rows and optimizer settings. The shorter model skips only identity blocks and the evaluation path always executes all 16. The 4,096-step study needs about 1 GB of extra temporary storage. It retains two files of model weights. Avoid committing those files.
+
+```sh
+python stream_bench.py --download --data data --out reproduction/stream
+python stream_check.py reproduction/stream --data data --history
+python stream_report.py reproduction/stream
+python stream_report.py reproduction/stream --csv > reproduction/stream/runs.csv
+python stream_report.py reproduction/stream --svg > reproduction/stream/comparison.svg
+
+python depth_train.py --download --data data --out reproduction/depth
+python stream_check.py reproduction/depth --data data --larger --history
+python depth_report.py reproduction/depth
+```
+
+The [2,048-step protocol](stream_protocol.md) uses [7188984](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/71889840459a30a97330f64f1cfb6c65250bc0cd). The [4,096-step protocol](depth_protocol.md) uses [e11984a](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/e11984a83223c2246545bd6a112d0ba251ed5888). The check scripts compare the source hashes declared by each experiment to its pinned revision. For exact provenance, run each trainer at its pinned revision and return to the current revision for reporting, as the notebook does. Omit `--history` for code outside a Git clone. On the earlier MLX environment, `python stream_reference.py --download --data data` produces the optional fixed eight-byte table control. It does not participate in training.
+
+### Train on local files
+
+```sh
+python depth_train.py --arm grow --seed 1234 \
+  --train corpus/train/*.c corpus/train/*.cc \
+  --valid corpus/validation/*.cc \
+  --test corpus/test/*.cc --out reproduction/my-model
+```
+
+Replace the example paths with distinct files. Rows are deduplicated in training, validation and test order. Training uses one permutation of non-overlapping 129-byte rows, rounded down to batches of eight. At least 1,032 training rows are required. The growth run activates all blocks after three quarters of its updates. Use `--arm both` in a fresh directory for a local single-pair check. Select targets and settings before scoring the test files. The published protocol reports require the public data and fixed seeds.
+
+The output includes `grow.pt` or `full.pt` with the full model state, configuration fingerprints and metrics in separate JSON files. The script checks the saved weights, restores them into a new network and rescores validation before test. It keeps all data and weights local. The state dict is suitable for inference and further fine-tuning. Exact optimizer resumption would require additional state.
+
+```python
+import json
+from pathlib import Path
+from depth_train import restore
+
+folder = Path("reproduction/my-model")
+log = json.loads((folder / "runs/1234-grow.json").read_text())
+model = restore(folder / "grow.pt", log["final"]).eval()
+```
+
 ## Three-epoch experiments
 
 Enable RUN_HORIZON, RUN_EXTENDED or RUN_RECIPES in [Colab](colab.ipynb) to run each study at its measured revision. The following commands run the corresponding schedules from the current checkout. Use a fresh output directory. Reports require only standard Python. Training requires the MLX environment described in the [project guide](README.md).
