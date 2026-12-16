@@ -1,0 +1,51 @@
+"""Offline checks for the matched three-epoch reports."""
+
+import copy
+import unittest
+from pathlib import Path
+
+from horizon_report import check_run, first_hit, load, paired, passed
+
+
+class ReportTests(unittest.TestCase):
+    def test_strict_gate_and_threshold(self):
+        self.assertTrue(passed(1.001, 0, 0, 0))
+        for args in [
+            (1, 0, 0, 0),
+            (2, 0.0001, 0, 0),
+            (2, 0, 0.0001, 0),
+            (2, 0, 0, -0.0001),
+        ]:
+            self.assertFalse(passed(*args))
+        curve = [
+            dict(step=i, wide=w, bpb=loss)
+            for i, w, loss in (
+                (0, False, 2.4),
+                (8, False, 2.5),
+                (16, True, 2.7),
+                (24, True, 2.6),
+            )
+        ]
+        self.assertIsNone(first_hit(dict(curve=curve), 2.59))
+        self.assertEqual(first_hit(dict(curve=curve), 2.6)["step"], 24)
+        curve[0]["wide"] = True
+        self.assertEqual(first_hit(dict(curve=curve), 2.6)["step"], 0)
+
+    def test_logs_check_width_order_test_and_calibration(self):
+        root = Path(__file__).parent / "contexts" / "horizon"
+        _, blocks, choice, screen = load(root, False)
+        self.assertEqual(choice, "middle")
+        self.assertEqual(paired(blocks, choice)[2:], (0, False))
+        trial = copy.deepcopy(blocks[0][choice])
+
+        def check():
+            check_run(trial, trial["seed"], choice, "confirm")
+
+        trial["curve"][6]["wide"] = True
+        self.assertRaises(ValueError, check)
+        trial["curve"][6]["wide"] = False
+        trial["calibration"].pop()
+        self.assertRaises(ValueError, check)
+        s = screen["wide"]
+        s["test"] = {}
+        self.assertRaises(ValueError, check_run, s, s["seed"], "wide", "screen")

@@ -2,16 +2,42 @@
 
 import unittest
 from dataclasses import replace
+from unittest.mock import patch
 
 import mlx.core as mx
 import numpy as np
 
 from count_train import WIDE
+from growth_train import switch
 from horizon_bench import fit
 from horizon_design import SCREEN, choose, orders
 from model import LM
 from suffix_init import BUDGET, MID, estimate, indices, initialize
 from test_count_init import fixture
+
+
+def schedule_probe(*args, **kwargs):
+    """Exercise all optimizer steps cheaply on CPU.
+
+    Test the actual 256-wide initializer and its attention lags separately.
+    These tests isolate the schedule with a seeded, randomly initialized
+    compact LM. Growth, evaluation, differentiation and updates stay real.
+    """
+    small = replace(MID, width=32, layers=2, split=1, batch=4)
+    large = replace(WIDE, width=96, layers=3, split=2, batch=4)
+
+    def random_start(model, rows, *, extended):
+        # The LM constructor has already populated the weights.
+        return None
+
+    # Compare fingerprints on one CPU stream to avoid parallel reduction noise.
+    with (
+        mx.stream(mx.cpu),
+        patch("horizon_bench.MID", small),
+        patch("horizon_bench.LONG", small),
+        patch("horizon_bench.suffix_init.initialize", random_start),
+    ):
+        return fit(*args, **kwargs, wide=large)
 
 
 class HorizonTests(unittest.TestCase):
@@ -46,11 +72,20 @@ class HorizonTests(unittest.TestCase):
             np.testing.assert_array_equal(a, b)
         m = LM(MID)
         initialize(m, rows)
-        x = rows[:3, :-1].copy()
+        x = rows[:2, :32].copy()
         idx = indices(ids, tables, x)
         expected = probs[idx]
         actual = np.array(mx.softmax(m(mx.array(x, mx.int32)), axis=-1))
         np.testing.assert_allclose(actual, expected, atol=2e-4, rtol=0)
+        target = LM(
+            replace(
+                WIDE,
+                width=512,
+                layers=len(m.prefix.layers) + len(m.tail.layers) + 1,
+                split=4,
+            )
+        )
+        self.assertLess(switch(m, target, mx.array(x[:1, :10], mx.int32)), 0.005)
         x[:, 7:] = 4
         altered = np.array(mx.softmax(m(mx.array(x, mx.int32)), axis=-1))
         np.testing.assert_allclose(actual[:, :7], altered[:, :7], atol=1e-6)
@@ -71,10 +106,9 @@ class HorizonTests(unittest.TestCase):
 
     def test_two_stage_restarts_and_batch_pairing(self):
         rows = fixture()
-        cfg = replace(WIDE, width=512, layers=7, split=4, batch=4)
 
         def trial(mode, valid):
-            return fit(rows[:12], valid, mode, 28, wide=cfg, steps=4, every=2)[1]
+            return schedule_probe(rows[:12], valid, mode, 28, steps=4, every=2)[1]
 
         a = trial("wide", rows[12:14])
         b = trial("middle", rows[12:14])
@@ -98,10 +132,19 @@ class ExtendedTests(unittest.TestCase):
         self.assertEqual(len(tables), 8)
         m = LM(LONG)
         initialize(m, rows, extended=True)
-        x = rows[:3, :-1].copy()
+        x = rows[:2, :32].copy()
         idx = indices(ids, tables, x)
         actual = np.array(mx.softmax(m(mx.array(x, mx.int32)), axis=-1))
         np.testing.assert_allclose(actual, probs[idx], atol=2e-4, rtol=0)
+        target = LM(
+            replace(
+                WIDE,
+                width=512,
+                layers=len(m.prefix.layers) + len(m.tail.layers) + 1,
+                split=4,
+            )
+        )
+        self.assertLess(switch(m, target, mx.array(x[:1, :10], mx.int32)), 0.005)
         x[:, 7:] = 4
         altered = np.array(mx.softmax(m(mx.array(x, mx.int32)), axis=-1))
         np.testing.assert_allclose(actual[:, :7], altered[:, :7], atol=1e-6)
@@ -110,15 +153,13 @@ class ExtendedTests(unittest.TestCase):
         from model import evaluate
 
         rows = fixture()
-        cfg = replace(WIDE, width=512, layers=16, batch=4)
 
         def run(every):
-            return fit(
+            return schedule_probe(
                 rows[:12],
                 rows[12:14],
                 "late",
                 991,
-                wide=cfg,
                 steps=3,
                 every=every,
                 extended=True,
@@ -128,19 +169,18 @@ class ExtendedTests(unittest.TestCase):
         self.assertLess(b["max_logit_gap"], 0.005)
         self.assertEqual([x["step"] for x in b["calibration"]], [3])
         self.assertEqual(b["final"], run(3)[1]["final"])
-        self.assertEqual(b["curve"][-1]["bpb"], evaluate(m, rows[12:14])["bpb"])
+        with mx.stream(mx.cpu):
+            self.assertEqual(b["curve"][-1]["bpb"], evaluate(m, rows[12:14])["bpb"])
 
     def test_scaled_wide_control_has_identical_training_path(self):
         rows = fixture()
-        cfg = replace(WIDE, width=512, layers=7, split=4, batch=4)
 
         def trial(scale):
-            return fit(
+            return schedule_probe(
                 rows[:12],
                 rows[12:14],
                 "wide",
                 73,
-                wide=cfg,
                 steps=2,
                 every=1,
                 scale_only=scale,

@@ -8,6 +8,12 @@
 
 [Try it on your code](#compare-on-your-code) · [Read the research audit](audit/README.md) · [See the initial study](contexts/growth/README.md) · [Reproduce the studies](BENCHMARKS.md) · [Inspect the transfer](grow.py)
 
+## Three epochs at a final size of 113.85M
+
+The [four-byte experiment](contexts/horizon/README.md) expanded a 4.90M model halfway through 96 steps. It finished in 61.23 s vs 113.93 s on a Tesla T4. Test loss rose by 0.03087 BPB and accuracy fell by 0.233 percentage points. The full-width model reached 2.740 validation BPB in 12 to 22 s. Growth missed it on all four seeds.
+
+[Run the three-epoch experiments](BENCHMARKS.md#three-epoch-experiments) in Colab or locally. A complete three-epoch run processes 393,216 byte targets from 1,024 training windows. These experiments test short schedules on C and C++ source files. They cannot establish faster convergence on a large corpus.
+
 ## Seven compact updates and one wide update
 
 The reference runs eight AdamW updates at 113.85M parameters. The growth schedule takes seven at 1.27M parameters, expands the trained network and takes one at 113.85M. Both use the same ordered batches, learning rate and final architecture.
@@ -54,7 +60,7 @@ python local.py train --mode grow --limit 256 \
 python local.py evaluate --model example --test data/test/lua/lutf8lib.c
 ```
 
-Choose a new output directory. The standard loader uses `model.safetensors` and `run.json`. Growth needs at least 64 distinct training windows and enough memory for a full-width update. The seven-to-one schedule applies at 256 training windows. For other sizes, the compact stage gets the first seven eighths of the updates, rounded down.
+The suffix and extended options default to three epochs. Set `--epochs` to change this. The output scale is included in the exported weights. Choose a new output directory. The standard loader uses `model.safetensors` and `run.json`. Growth needs at least 64 distinct training windows and enough memory for a full-width update. The seven-to-one schedule applies at 256 training windows. For other sizes, the compact stage gets the first seven eighths of the updates, rounded down.
 
 | Mode | What it produces |
 |---|---|
@@ -62,6 +68,9 @@ Choose a new output directory. The standard loader uses `model.safetensors` and 
 | `context` | A compact checkpoint after one epoch |
 | `wide` / `wide-auto` | A 16-block checkpoint trained at full width for one epoch |
 | `grow` / `grow-auto` | The same final architecture after progressive training |
+| `suffix-wide` / `suffix-middle` / `suffix-late` | Four-byte initialization. Start at full width or expand after one half or five sixths of the updates |
+| `extended-wide` / `extended-late` | Eight-byte initialization and a 0.80 output multiplier. Start at full width or expand after five sixths of the updates |
+| `suffix-compact` / `extended-compact` | Keep the 4.90M or 12.00M predictor throughout |
 | `count` / `full` | Earlier two-byte and random-start baselines. The CLI defaults to `full` |
 
 ## How it works
