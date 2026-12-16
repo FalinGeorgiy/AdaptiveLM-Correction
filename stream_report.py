@@ -334,6 +334,17 @@ def render(root, meta, pairs):
         print(
             f"| {a['seed']} | {target:.5f} | {hit(first(a, target))} | {hit(first(b, target))} |"
         )
+    ratios = []
+    for a, b in pairs:
+        target = a["curve"][-1]["bpb"]
+        i, j = first(a, target), first(b, target)
+        if i and j:
+            ratios.append(math.log(i["elapsed_s"] / j["elapsed_s"]))
+    if len(ratios) == len(pairs):
+        q = interval(ratios, log=True)
+        print(
+            f"\nThe geometric ratio for matching each reference endpoint was {q['estimate']:.3f}× (95% paired t interval {q['t_low']:.3f}–{q['t_high']:.3f}×). This comparison uses development scores selected after the runs. It cannot provide a test-set time to quality."
+        )
     print("\n## Resource accounting\n")
     print(
         "| Mean per run | Setup s | Validation s | Other timed work s | Targets/s | Peak allocated GiB | Peak reserved GiB | Approx. TFLOP | Retries (total) |"
@@ -367,7 +378,7 @@ def render(root, meta, pairs):
         f"- {meta['hardware']} in Google Colab, PyTorch {meta['torch']}, CUDA {meta['cuda']}, Python {meta['python']} and NumPy {meta['numpy']}. FP16 autocast with FP32 optimizer state. Power limits and external GPU load were unobserved."
     )
     print(
-        "- The 16,384 training windows came from 322 files in SQLite and Protocol Buffers. Validation has 65,536 positions in 44 other files. The same-project test has 131,072 positions in 48 more files. Transfer uses 131,072 positions from Zstandard and Dear ImGui. Deduplication excludes exact 129-byte matches. Similar code can remain. These metrics measure next-byte prediction, not program correctness."
+        "- The 16,384 training windows came from 322 files in SQLite and Protocol Buffers. Validation has 65,536 positions in 44 other files. The same-project test has 131,072 positions in 48 more files. Transfer uses 131,072 positions from Zstandard and Dear ImGui. Deduplication excludes exact 129-byte matches. Similar code can remain. These metrics measure next-byte prediction. They cannot establish program correctness."
     )
     print(
         "\n[Fixed design](../../stream_protocol.md) · [Run ledger](runs.csv) · [Raw JSON](runs/) · [Environment and hashes](manifest.json) · [Reproduction](../../BENCHMARKS.md)"

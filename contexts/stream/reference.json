@@ -1,0 +1,36 @@
+{
+  "data": {
+    "train": "de24318aef72b782d0b08cea9363310656b18534de3352554eb13d1936d0aebf",
+    "valid": "b8e0d835cfa7a0ddc5286f7cb8fc5b6110e2ff237bf177251ca93dfb276b10c2",
+    "test": "243b8291d8a67b60b64761a29a784bbac02346cdda4ee7f59f7e6b7ede694872",
+    "transfer": "01f293456c5d9aba28cf93f91c4c21109585a34aa90c5b3d100693e16d4efd00"
+  },
+  "contexts": [
+    88,
+    936,
+    2048,
+    3072,
+    2048,
+    2048,
+    2048,
+    2048
+  ],
+  "scale": 0.8,
+  "scores": {
+    "valid": {
+      "tokens": 65536,
+      "accuracy": 0.626983642578125,
+      "bpb": 2.1157032018656072
+    },
+    "test": {
+      "tokens": 131072,
+      "accuracy": 0.6175155639648438,
+      "bpb": 2.138024506812596
+    },
+    "transfer": {
+      "tokens": 131072,
+      "accuracy": 0.4500274658203125,
+      "bpb": 3.570999020192018
+    }
+  }
+}

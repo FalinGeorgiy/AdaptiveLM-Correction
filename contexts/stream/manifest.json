@@ -1,0 +1,74 @@
+{
+  "hardware": "Tesla T4",
+  "python": "3.13.18",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "numpy": "2.4.6",
+  "threads": 1,
+  "omp": "2",
+  "orders": {
+    "170931": [
+      "full",
+      "grow"
+    ],
+    "612499": [
+      "grow",
+      "full"
+    ],
+    "340219": [
+      "grow",
+      "full"
+    ],
+    "891317": [
+      "full",
+      "grow"
+    ]
+  },
+  "files": {
+    "sqlite/sqlite/train": {
+      "count": 99,
+      "names_sha256": "715e90184693feae194f1784665f864b5a22f90b269338082a9de2e3bedffeb5"
+    },
+    "sqlite/sqlite/valid": {
+      "count": 15,
+      "names_sha256": "5855f458702779e230ef903dd31c6b8f9802876a9dceb68d9d1af7ddc4b0a66e"
+    },
+    "sqlite/sqlite/test": {
+      "count": 14,
+      "names_sha256": "5a0c7df4f5147ee8a793734dc32a72266bc2c31893ee282d95b3f6d5f3ba89ea"
+    },
+    "protocolbuffers/protobuf/train": {
+      "count": 223,
+      "names_sha256": "d353c77fc065751a34d37d52f3365b4b491eeb4953715bdbf46291540cbcd316"
+    },
+    "protocolbuffers/protobuf/valid": {
+      "count": 29,
+      "names_sha256": "5071b3d84ee757cdd3818c6203804fd6e4042662f852a278591dee913f9ab16e"
+    },
+    "protocolbuffers/protobuf/test": {
+      "count": 34,
+      "names_sha256": "22aa1b641022e6fb83f30527eaafef7f79a38aa804e8b6a4f66f74feb754ddd3"
+    },
+    "facebook/zstd/transfer": {
+      "count": 34,
+      "names_sha256": "26dff351fec5bfbe885489c9f89c443d5163532ed2e01e8b568692d1e9c44e3a"
+    },
+    "ocornut/imgui/transfer": {
+      "count": 24,
+      "names_sha256": "60f3e006fccba21f15e62604177b7a6b0893536a41ba20cb0107d6902541e611"
+    }
+  },
+  "data": {
+    "train": "de24318aef72b782d0b08cea9363310656b18534de3352554eb13d1936d0aebf",
+    "valid": "b8e0d835cfa7a0ddc5286f7cb8fc5b6110e2ff237bf177251ca93dfb276b10c2",
+    "test": "243b8291d8a67b60b64761a29a784bbac02346cdda4ee7f59f7e6b7ede694872",
+    "transfer": "01f293456c5d9aba28cf93f91c4c21109585a34aa90c5b3d100693e16d4efd00"
+  },
+  "sources": {
+    "stream_protocol.md": "8d73832a45186f56188247c428f1c850732133f571a855ae117e8485979f54d2",
+    "stream_data.py": "c7d24cf99a5c2eeefe22f16662ab6f9d11196cf80bc27c8cd9091f69170f2272",
+    "stream_bench.py": "9bcc646291fc89a6fd4a3a47d919f18891bfe87a2c5f8d0381f78f54a514d3d8",
+    "stream_model.py": "a831432a51af03b4fc5bc03e48995f5d9a931e1c210689ec1f8ee972318583b0",
+    "stream_plan.py": "d30edcb263709a51863aa4fa7d2aff598d278691f90b4a1a54c663e375853e8f"
+  }
+}

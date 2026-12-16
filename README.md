@@ -2,13 +2,37 @@
 
 [![Verify](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/actions/workflows/verify.yml/badge.svg)](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/actions/workflows/verify.yml)
 [![License](https://img.shields.io/badge/license-MIT-18745e)](LICENSE)
-[![Run the experiments in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/colab.ipynb)
+[![Run the depth experiment in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/depth.ipynb)
 
-**Train a small byte Transformer, then move its learned weights into a larger one.** AdaptiveLM-Correction is an MLX research project for testing how quickly a model can start making useful predictions on source code. It builds the first weights from your training files. No pretrained checkpoint or teacher is required.
+**Can a 114M Transformer learn faster by training only four layers at first?** AdaptiveLM-Correction studies training schedules for byte prediction on C and C++ source code. The latest PyTorch experiment holds every initial weight fixed within a pair. Earlier MLX studies explore statistical initialization and width expansion. All training runs start from scratch.
 
-[Try it on your code](#compare-on-your-code) · [Read the research audit](audit/README.md) · [See the initial study](contexts/growth/README.md) · [Reproduce the studies](BENCHMARKS.md) · [Inspect the transfer](grow.py)
+[Run on your files](BENCHMARKS.md#train-on-local-files) · [2,048-step results](contexts/stream/README.md) · [Reproduce the studies](BENCHMARKS.md) · [Earlier research audit](audit/README.md)
 
-## Three epochs at a final size of 113.85M
+## 2,048 updates with identical starting weights
+
+On a Colab Tesla T4, delayed depth took **100.82 s vs 198.70 s** for one pass over 2,097,152 targets. All four paired runs were faster and improved both next-byte loss and accuracy on held-out files and on two other projects.
+
+| Mean across four paired seeds | All layers from step 1 | Delayed depth |
+|---|---:|---:|
+| Test BPB on SQLite and Protocol Buffers ↓ | 2.01344 | **1.90451** |
+| Test accuracy ↑ | 62.70% | **64.54%** |
+| Transfer BPB on Zstandard and Dear ImGui ↓ | 3.28902 | **3.22964** |
+| Transfer accuracy ↑ | 46.74% | **48.01%** |
+| Peak allocated memory | 2.06 GiB | 2.06 GiB |
+
+![Four paired validation trajectories over one pass through unique code windows](contexts/stream/comparison.svg)
+
+Both networks have 16 blocks and 113,849,856 parameters from the start. In **both** arms the final 12 blocks begin as identities. The control updates all 16 immediately. The growth run skips the neutral blocks for 1,536 updates, then trains all 16 for 512 updates. The optimizer keeps the state of the earlier layers. Initial parameter hashes, batch order and starting scores matched in each pair. The maximum measured change in logits at activation was zero.
+
+- **Entire schedule** took 49.3% less wall time. The geometric time ratio was 1.97× (paired 95% t interval 1.90–2.04×). This includes model setup, training and 17 full validation passes. Saving, final testing and common data preparation are separate.
+- **Time to 2.50 validation BPB** improved by 3.23×. The threshold was fixed before training. Validation always runs all 16 blocks. At this early crossing the last 12 were still identities in the growth arm.
+- **Time to match the reference endpoint** improved by 2.60× on validation, measured retrospectively at 128-update intervals. Test scores are recorded only at the end.
+
+These estimates cover four seeds on a single sample and GPU. Every run had its best recorded validation BPB at the final step. Convergence, gains relative to an independently tuned conventional initialization, large-corpus scaling and program correctness remain untested. The PyTorch runs use a common random start with identity blocks. The eight-byte initializers below are separate experiments.
+
+[Open the GPU notebook](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/depth.ipynb) · [Read intervals and checks](contexts/stream/README.md) · [Download the run ledger](contexts/stream/runs.csv) · [Inspect the raw logs](contexts/stream/runs/)
+
+## Earlier MLX experiments with width expansion
 
 **Changing the initialization and training schedule together beat the earlier baseline in all four pairs. With identical initialization, progressive training missed the quality criteria.** All runs below use AdamW for 96 updates on the same 1,024 C and C++ training windows. Each pair gets the same batch stream and ends at 113,849,856 parameters. The three experiments use different test files. Read across each row.
 
@@ -50,7 +74,7 @@ On a Tesla T4, the median paired time ratios were **2.61× on A, 2.60× on B and
 
 The timer includes initialization, any rate probes, expansion and validation. It excludes data downloads, test scoring and checkpoint I/O. The initial study has two seeds per split. All these fits use 32,768 training targets per run. This measures **time to an early checkpoint**. It does not establish faster convergence, lower production training costs or better generated programs.
 
-## Compare on your code
+## Compare the MLX schedules on your code
 
 [Open in Colab](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/colab.ipynb) and select a T4 runtime. Set `RUN_GROWTH = True` to reproduce the 24-run study on public files. The smaller initialization benchmark runs by default.
 
@@ -103,7 +127,7 @@ The suffix and extended options default to three epochs. Set `--epochs` to chang
 | `suffix-compact` / `extended-compact` | Keep the 4.90M or 12.00M predictor throughout |
 | `count` / `full` | Earlier two-byte and random-start baselines. The CLI defaults to `full` |
 
-## How it works
+## How the MLX initialization works
 
 1. **Estimate the next byte.** [Training counts](context_init.py) rank two- and three-byte contexts by the predictive improvement over shorter suffixes. Attention reads recent positions and the feed-forward layers encode the corrections.
 2. **Transfer the predictor.** [The expansion](grow.py) copies the trained normalization, attention, embeddings and projections. Extra residual branches start with zero output. The code checks the logits before and after the switch, then checks that each new feed-forward output matrix changed. One update cannot establish useful feature learning.
