@@ -63,11 +63,15 @@ def check_run(log, arm, seed, ref):
 
 
 def paired(ref, candidate):
+    def final_bpb(r):
+        if "curve" in r:
+            return r["curve"][-1]["bpb"]
+        return r["epochs"][-1]["valid"]["bpb"]
+
     ratio = ref["elapsed_s"] / candidate["elapsed_s"]
     checks = dict(
         time=ratio > 1,
-        validation=candidate["epochs"][0]["valid"]["bpb"]
-        <= ref["epochs"][0]["valid"]["bpb"],
+        validation=final_bpb(candidate) <= final_bpb(ref),
         bpb=candidate["test"]["bpb"] <= ref["test"]["bpb"],
         accuracy=candidate["test"]["accuracy"] >= ref["test"]["accuracy"],
     )
