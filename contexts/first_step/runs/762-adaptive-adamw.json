@@ -1,0 +1,33 @@
+{
+  "seed": 762,
+  "split": "b",
+  "method": "adaptive-adamw",
+  "start": "e002fe87ccc1f80adde910e50a55e3feb218194b8f5fb576a00705ae66a1c749",
+  "order": "42bcf60bd594203bcfd88802382f7ef04a5a13faee05c97e2b041ed01e874309",
+  "lr": 0.0003,
+  "train_nll": 1.2195968627929688,
+  "valid": {
+    "initial": {
+      "bpb": 3.5323825082932814,
+      "accuracy": 0.4412434895833333,
+      "tokens": 12288
+    },
+    "all": {
+      "bpb": 34.5980250463126,
+      "accuracy": 0.10172526041666667,
+      "tokens": 12288
+    },
+    "hidden_only": {
+      "bpb": 34.631259432385725,
+      "accuracy": 0.1005859375,
+      "tokens": 12288
+    },
+    "rest_only": {
+      "bpb": 3.5803124679173384,
+      "accuracy": 0.4464518229166667,
+      "tokens": 12288
+    }
+  },
+  "diagnostic_s": 6.890066526000737,
+  "peak_mlx_bytes": 7760619384
+}

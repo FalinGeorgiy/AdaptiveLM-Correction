@@ -1,0 +1,101 @@
+# Experiments and reproduction
+
+[Back to the project](README.md) · [Progressive training](contexts/growth/README.md) · [Run instructions](#reproduce-the-experiments)
+
+## Progressive training
+
+A full-width run executes all eight updates on 16 blocks of width 768. A growth run executes seven updates on six blocks of width 128, maps the learned weights into the larger network and takes the last update at full width. Both schedules start from three-byte statistics gathered on the training rows. Both finish with the same checkpoint schema. The [growth protocol](growth_protocol.md) records the ordering, timing boundary, strict comparisons and references.
+
+A and B use different files from Lua and fmt. C trains and evaluates on new projects, zlib and GoogleTest, using one file per language per partition. Every split trains from scratch. The fresh projects test whether the recipe transfers to different files and distributions. The trained weights are not carried between projects.
+
+To reproduce the measurement, budget about 11 GB of temporary space for 24 full-size safetensors checkpoints. The runner reloads each one and checks the test results. Validation, automatic rate estimation, growth and the logit check are timed. Reading the corpus, testing, saving, reloading and hashing the final checkpoints are outside the measurement. Wall time to run the entire suite can therefore be much longer than the sum of the fit times.
+
+The [research audit](audit/README.md) reports a follow-up against calibrated full width. The measured [replication code](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/7a68462ba63489d64e3f9827db3ca69cfcd83a8d) generated [30 runs](contexts/replication/runs/). Separate [first-step diagnostics](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/52633b52294dc1019e5f65d73b4277e9cb2a3f40) evaluate restored parameter groups on validation only. Use fresh output directories for each command.
+
+~~~sh
+python replication.py --data data --download --out reproduction/replication --require-cuda
+python first_step.py --data data --out reproduction/first_step --require-cuda
+python sample_size.py --data data > reproduction/sample_size.csv
+python research.py --check
+~~~
+
+## Compact initialization
+
+| GPU | Split | Previous → new steps | Median paired speedup | Test bits per byte ↓ | Next-byte accuracy ↑ |
+|---|---|---:|---:|---:|---:|
+| [Tesla T4](contexts/t4/README.md) | A | 32 → 8 | **2.87×** | 3.2741 → 3.0302 | 46.54% → 51.25% |
+| Tesla T4 | B | 32 → 8 | **2.57×** | 3.4388 → 3.1518 | 42.75% → 47.94% |
+| [Apple M1](contexts/m1/README.md) | A | 32 → 8 | **3.65×** | 3.2752 → 3.0302 | 46.59% → 51.25% |
+| Apple M1 | B | 32 → 8 | **4.01×** | 3.4365 → 3.1518 | 42.66% → 47.94% |
+
+Each row uses four seeds. We divide the previous recipe's full time by the new recipe's full time within each seed, then take the median. Quality scores are means. A win also requires final validation loss at or below the best reference epoch. See the [study plan](context_protocol.md), [implementation](context_init.py) and [raw records](contexts/).
+
+**How much did training add?** On the T4, direct weight construction with zero optimizer updates took 0.125 s on A and 0.130 s on B, including validation. It reached 50.87% and 47.97% accuracy. The uncompressed table alone reached 51.29% and 48.30% and had the lowest test loss on both splits. For short-context prediction on these files, that table is a strong baseline. The network is useful when further gradient training or a standard checkpoint matters.
+
+## AdamW and Muon at matched budgets
+
+[The four-way comparison](contexts/optimizers/README.md) holds architecture, batches and step count fixed. Each run updates all 113.85M parameters for one epoch on the same T4. Muon handles the 96 hidden matrices, with AdamW on the remaining parameters. The [study plan](optimizer_protocol.md) fixes learning rates across starts within each optimizer.
+
+![Comparison of four initialization and optimizer combinations](contexts/optimizers/comparison.svg)
+
+**At these rates, AdaptiveLM + Muon had the highest mean test accuracy and lowest mean test loss on both splits.** It took about 1.5 times as long as AdaptiveLM + AdamW. On B its mean test loss advantage over random + Muon was only 0.0413 BPB, and its validation loss was worse. Accuracy alone hides that difference.
+
+The adaptive AdamW arm deteriorated sharply at the common peak rate of 0.0003. The [earlier pilot](contexts/wide/README.md) at 0.000002 scored better than all four arms using different seeds. This sensitivity makes tuning essential before choosing an optimizer. The repository keeps its original defaults.
+
+## Scaling and transfer
+
+- **[113.85M parameters, trained from scratch](contexts/wide/README.md).** The 16-block network took 11.19 s on A and 11.45 s on B after statistical initialization. Time ratios against the random baseline's first near-best validation epoch were 9.14× and 9.08×. At eight updates the random start was faster per run. It took more epochs to reach its own target. This [pilot](wide_protocol.md) used only one pair per split and different learning rates.
+- **[Qwen2.5-Coder-1.5B, frozen weights](contexts/transfer.md).** An external token table improved next-token accuracy from 52.84% to 53.64% on A and from 47.64% to 48.05% on B. This [separate experiment](pretrained_protocol.md) measures inference quality. It uses a different tokenizer, requires a table at inference and provides no evidence of faster pretraining.
+
+**Scope of the studies above.** Both small splits contain Lua and fmt source code, with 32,768 training targets per epoch. They were used during development. Seeds vary initialization and order on the same files. No trial evaluates functional code correctness, long-context reasoning or the cost of training a production LLM. No training step uses a teacher model or synthetic teacher labels.
+
+## How the three-byte initialization works
+
+1. **Estimate conditional probabilities.** Keep 87 frequent input bytes and one shared class for the rest. Preserve all 256 output bytes. Smooth each conditional distribution with its shorter suffix. Counts never cross window boundaries.
+2. **Spend limited capacity on useful contexts.** Estimate how much better a context predicts its next byte than its shorter suffix. Remove one matching occurrence from the longer context while keeping the parent estimate fixed. Rank by summed log-probability gain.
+3. **Encode the selected contexts.** Attention heads read the previous two positions. Markers suppress missing history at row starts. Across six feed-forward blocks, 88 units select single classes, 936 select pairs and 2,048 select triples. Each longer context adds the difference from its shorter representation.
+4. **Build the output weights.** Project the centered log probabilities onto 87 directions. A final unused direction equalizes hidden-state norms for LayerNorm. The [standard forward pass](model.py) and checkpoint schema stay unchanged.
+
+## Related work
+
+[Net2Net](https://arxiv.org/abs/1511.05641) describes widening and deepening networks while preserving their function. [bert2BERT](https://arxiv.org/abs/2110.07143) studies reusing smaller language models. [LiGO](https://arxiv.org/abs/2303.00980) learns a mapping between Transformer sizes. Here the transfer is deterministic. The experiment combines a count-based starting point, an explicit map for a trained pre-norm decoder and a training-only rate probe. We make no priority claim for network growth.
+
+## Reproduce the experiments
+
+After preparing the environment and data, run each benchmark in a fresh directory. Add `--require-cuda` to enforce NVIDIA execution. Each study records its environment, data fingerprints, source hashes and timing logs.
+
+```sh
+python -m unittest discover -v
+python growth_bench.py --data data --download --out reproduction/growth
+python growth_report.py reproduction/growth
+python growth_report.py reproduction/growth --svg > reproduction/growth/comparison.svg
+python context_bench.py --data data --out reproduction/compact
+python context_report.py reproduction/compact
+python wide_bench.py --data data --out reproduction/wide
+python context_report.py reproduction/wide --wide
+python optimizer_bench.py --data data --out reproduction/optimizers
+python optimizer_report.py reproduction/optimizers
+```
+
+Each command uses the current checkout. The [Colab notebook](colab.ipynb) checks out the measured revisions for the numerical runs and returns to the current revision for analysis. To repeat a study from the command line, use the corresponding source revision for training. Run the reporting command from the current revision.
+
+| Study | Measured source | Protocol | Report |
+|---|---|---|---|
+| Progressive growth | [2df92b6](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/2df92b61e0df57f34e61784a6ee7e63d4f5a393f) | [Growth](growth_protocol.md) | [T4](contexts/growth/README.md) |
+| Optimizers | [d5fd338](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/d5fd338d045faac99a9c31b053bef854a9f129d1) | [Fixed budget](optimizer_protocol.md) | [T4](contexts/optimizers/README.md) |
+| Frozen transfer | [421aac6](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/421aac68e22d37a8bb5a32b9bea1caa797f2f446) | [Transfer](pretrained_protocol.md) | [T4](contexts/transfer.md) |
+| Wide pilot | [d9b1014](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/d9b10140b81018be49a3eb9aa575449ec3da7e2b) | [Scaling](wide_protocol.md) | [T4](contexts/wide/README.md) |
+| Compact | [6ff7733](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/6ff77334c8ebce2dfb87a2538b13856b83fdf7b8) | [Initialization](context_protocol.md) | [T4](contexts/t4/README.md) / [M1](contexts/m1/README.md) |
+
+The T4 runs used a Colab GPU. The M1 ran on battery during interactive browser use. Load varied, and absolute wall times should be interpreted accordingly. We retained all measured trials.
+
+For the optional frozen check, run `python pretrained.py --data data --out reproduction/transfer.json` in a separate CUDA PyTorch environment with Transformers. The [recorded versions](contexts/transfer.json) include PyTorch 2.14.1+cu130 and Transformers 5.24.1. Only the public safetensors checkpoint and tokenizer files are required.
+
+## Earlier experiments
+
+- [Two-byte count initialization](counts/README.md) compared a four-epoch start with ordinary training. The [protocol](count_protocol.md) and reverse-order controls are preserved.
+- [Cached activations and approximate gradients](EXPERIMENTS.md) reduced gradient error but missed the consistent time-to-quality criterion.
+- [Balanced batch sampling](sampling/README.md) helped on one split and slowed the other.
+- [Contributing](CONTRIBUTING.md) explains how to check changes and report another workload.
+
+The code uses the [MIT License](LICENSE). Lua, fmt, zlib, GoogleTest and the optional pretrained model are obtained separately and retain their upstream licenses.

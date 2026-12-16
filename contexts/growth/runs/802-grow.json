@@ -1,0 +1,36 @@
+{
+  "seed": 802,
+  "method": "grow",
+  "base_init": "8b2833d2e02423e6f10f2a0153ae2ab609c2509c1e23be1942cf4c4968f9131f",
+  "final": "776ad21921f8f6ca188b593c958338115e5f328280318b8988b23b4decad490f",
+  "parameters": 113849856,
+  "steps": 8,
+  "compact_steps": 7,
+  "elapsed_s": 4.1460177079998175,
+  "build_s": 0.0852823680002075,
+  "switch_s": 0.12165242699984447,
+  "max_logit_gap": 7.82012939453125e-05,
+  "min_new_output_max": 1.9999667699721613e-07,
+  "calibration": [],
+  "peak_mlx_bytes": 7785781112,
+  "epochs": [
+    {
+      "epoch": 1,
+      "elapsed_s": 4.1460177079998175,
+      "train_nll": 1.2159899920225143,
+      "valid": {
+        "bpb": 3.5389776989885684,
+        "accuracy": 0.441162109375,
+        "tokens": 12288
+      },
+      "order": "55e7c1924c8c87fb17d758bba6b933481d141bb19c4aa1076909087cd2b30060"
+    }
+  ],
+  "split": "b",
+  "test": {
+    "bpb": 3.151584398826755,
+    "accuracy": 0.47808837890625,
+    "tokens": 16384
+  },
+  "reload_gap": 0.0
+}

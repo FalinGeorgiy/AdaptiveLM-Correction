@@ -1,0 +1,97 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="664" viewBox="0 0 1080 664" role="img" aria-labelledby="title description">
+<title id="title">Eight updates to a 113.85M-parameter checkpoint</title>
+<desc id="description">Fit times on a shared zero-based scale, mean test bits per byte and next-byte accuracy on three splits. Two paired seeds per split. Timings include the statistical fit, calibration, expansion and validation.</desc>
+<rect width="1080" height="664" fill="#f8fafc" rx="14"/>
+<g font-family="system-ui, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="32" y="44" text-anchor="start" font-size="29" fill="#132d3d" font-weight="700">Eight updates to a 113.85M-parameter checkpoint</text>
+<text x="32" y="77" text-anchor="start" font-size="17" fill="#486174" font-weight="500">Tesla T4   /   32,768 training targets   /   Two seeds per split   /   AdamW</text>
+<text x="32" y="124" text-anchor="start" font-size="15" fill="#486174" font-weight="650">Data</text>
+<text x="194" y="124" text-anchor="start" font-size="15" fill="#486174" font-weight="650">Schedule</text>
+<text x="405" y="124" text-anchor="start" font-size="15" fill="#486174" font-weight="650">Median time to fit</text>
+<text x="885" y="124" text-anchor="end" font-size="15" fill="#486174" font-weight="650">Test BPB ↓</text>
+<text x="1046" y="124" text-anchor="end" font-size="15" fill="#486174" font-weight="650">Accuracy ↑</text>
+<path d="M32 140H1048" stroke="#cdd8e1"/>
+<text x="32" y="173" text-anchor="start" font-size="19" fill="#132d3d" font-weight="700">Split A</text>
+<text x="32" y="200" text-anchor="start" font-size="15" fill="#486174" font-weight="500">Lua + fmt</text>
+<text x="194" y="173" text-anchor="start" font-size="17" fill="#132d3d" font-weight="450">Full width</text>
+<rect x="405" y="160" width="290" height="13" rx="3" fill="#e1e9ef"/>
+<rect x="405" y="160" width="253.284" height="13" rx="3" fill="#426795"/>
+<text x="777" y="173" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">10.48 s</text>
+<text x="885" y="173" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">3.0654</text>
+<text x="1046" y="173" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">51.16%</text>
+<text x="194" y="205" text-anchor="start" font-size="17" fill="#132d3d" font-weight="450">Full width + auto</text>
+<rect x="405" y="192" width="290" height="13" rx="3" fill="#e1e9ef"/>
+<rect x="405" y="192" width="267.180" height="13" rx="3" fill="#7195bc"/>
+<text x="777" y="205" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">11.06 s</text>
+<text x="885" y="205" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">3.0296</text>
+<text x="1046" y="205" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">51.14%</text>
+<text x="194" y="237" text-anchor="start" font-size="17" fill="#132d3d" font-weight="600">Grow</text>
+<rect x="405" y="224" width="290" height="13" rx="3" fill="#e1e9ef"/>
+<rect x="405" y="224" width="96.803" height="13" rx="3" fill="#006553"/>
+<text x="777" y="237" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">4.01 s</text>
+<text x="885" y="237" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">3.0290</text>
+<text x="1046" y="237" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">51.33%</text>
+<text x="194" y="269" text-anchor="start" font-size="17" fill="#132d3d" font-weight="450">Grow + auto</text>
+<rect x="405" y="256" width="290" height="13" rx="3" fill="#e1e9ef"/>
+<rect x="405" y="256" width="98.405" height="13" rx="3" fill="#249987"/>
+<text x="777" y="269" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">4.07 s</text>
+<text x="885" y="269" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">3.0309</text>
+<text x="1046" y="269" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">51.17%</text>
+<path d="M32 289H1048" stroke="#cdd8e1"/>
+<text x="32" y="322" text-anchor="start" font-size="19" fill="#132d3d" font-weight="700">Split B</text>
+<text x="32" y="349" text-anchor="start" font-size="15" fill="#486174" font-weight="500">Lua + fmt</text>
+<text x="194" y="322" text-anchor="start" font-size="17" fill="#132d3d" font-weight="450">Full width</text>
+<rect x="405" y="309" width="290" height="13" rx="3" fill="#e1e9ef"/>
+<rect x="405" y="309" width="255.210" height="13" rx="3" fill="#426795"/>
+<text x="777" y="322" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">10.56 s</text>
+<text x="885" y="322" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">3.2182</text>
+<text x="1046" y="322" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">47.81%</text>
+<text x="194" y="354" text-anchor="start" font-size="17" fill="#132d3d" font-weight="450">Full width + auto</text>
+<rect x="405" y="341" width="290" height="13" rx="3" fill="#e1e9ef"/>
+<rect x="405" y="341" width="267.284" height="13" rx="3" fill="#7195bc"/>
+<text x="777" y="354" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">11.06 s</text>
+<text x="885" y="354" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">3.1497</text>
+<text x="1046" y="354" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">47.94%</text>
+<text x="194" y="386" text-anchor="start" font-size="17" fill="#132d3d" font-weight="600">Grow</text>
+<rect x="405" y="373" width="290" height="13" rx="3" fill="#e1e9ef"/>
+<rect x="405" y="373" width="98.253" height="13" rx="3" fill="#006553"/>
+<text x="777" y="386" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">4.07 s</text>
+<text x="885" y="386" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">3.1516</text>
+<text x="1046" y="386" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">47.81%</text>
+<text x="194" y="418" text-anchor="start" font-size="17" fill="#132d3d" font-weight="450">Grow + auto</text>
+<rect x="405" y="405" width="290" height="13" rx="3" fill="#e1e9ef"/>
+<rect x="405" y="405" width="107.421" height="13" rx="3" fill="#249987"/>
+<text x="777" y="418" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">4.45 s</text>
+<text x="885" y="418" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">3.1514</text>
+<text x="1046" y="418" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">47.95%</text>
+<path d="M32 438H1048" stroke="#cdd8e1"/>
+<text x="32" y="471" text-anchor="start" font-size="19" fill="#132d3d" font-weight="700">Split C</text>
+<text x="32" y="498" text-anchor="start" font-size="15" fill="#486174" font-weight="500">zlib + GoogleTest</text>
+<text x="194" y="471" text-anchor="start" font-size="17" fill="#132d3d" font-weight="450">Full width</text>
+<rect x="405" y="458" width="290" height="13" rx="3" fill="#e1e9ef"/>
+<rect x="405" y="458" width="269.338" height="13" rx="3" fill="#426795"/>
+<text x="777" y="471" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">11.15 s</text>
+<text x="885" y="471" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">3.1397</text>
+<text x="1046" y="471" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">49.77%</text>
+<text x="194" y="503" text-anchor="start" font-size="17" fill="#132d3d" font-weight="450">Full width + auto</text>
+<rect x="405" y="490" width="290" height="13" rx="3" fill="#e1e9ef"/>
+<rect x="405" y="490" width="274.426" height="13" rx="3" fill="#7195bc"/>
+<text x="777" y="503" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">11.36 s</text>
+<text x="885" y="503" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">3.0780</text>
+<text x="1046" y="503" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">50.21%</text>
+<text x="194" y="535" text-anchor="start" font-size="17" fill="#132d3d" font-weight="600">Grow</text>
+<rect x="405" y="522" width="290" height="13" rx="3" fill="#e1e9ef"/>
+<rect x="405" y="522" width="97.688" height="13" rx="3" fill="#006553"/>
+<text x="777" y="535" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">4.04 s</text>
+<text x="885" y="535" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">3.0777</text>
+<text x="1046" y="535" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">49.90%</text>
+<text x="194" y="567" text-anchor="start" font-size="17" fill="#132d3d" font-weight="450">Grow + auto</text>
+<rect x="405" y="554" width="290" height="13" rx="3" fill="#e1e9ef"/>
+<rect x="405" y="554" width="102.096" height="13" rx="3" fill="#249987"/>
+<text x="777" y="567" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">4.22 s</text>
+<text x="885" y="567" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">3.0795</text>
+<text x="1046" y="567" text-anchor="end" font-size="16" fill="#132d3d" font-weight="600">50.43%</text>
+<text x="32" y="618" text-anchor="start" font-size="16" fill="#486174" font-weight="500">Grow uses seven compact updates and one full-width update. Auto estimates a rate at each size.</text>
+<text x="32" y="643" text-anchor="start" font-size="16" fill="#486174" font-weight="500">Times include initialization, growth and validation. Test scores are means.</text>
+</g>
+</svg>

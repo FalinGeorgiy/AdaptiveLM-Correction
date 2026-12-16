@@ -1,0 +1,123 @@
+{
+  "orders": {
+    "791": [
+      "wide",
+      "wide-auto",
+      "grow-auto",
+      "grow"
+    ],
+    "801": [
+      "wide-auto",
+      "grow",
+      "wide",
+      "grow-auto"
+    ],
+    "811": [
+      "grow",
+      "grow-auto",
+      "wide-auto",
+      "wide"
+    ],
+    "792": [
+      "grow",
+      "grow-auto",
+      "wide-auto",
+      "wide"
+    ],
+    "802": [
+      "grow-auto",
+      "wide",
+      "grow",
+      "wide-auto"
+    ],
+    "812": [
+      "wide",
+      "wide-auto",
+      "grow-auto",
+      "grow"
+    ]
+  },
+  "python": "3.13.18",
+  "mlx": "0.32.5",
+  "numpy": "2.5.5",
+  "hardware": "Tesla T4",
+  "device": "Device(gpu, 0)",
+  "sources": {
+    "corpus.py": "f6275ce790375de250e401e5317c2e0eadbb0559f1363d7638246afa95a91496",
+    "byte_data.py": "3b6d3d78ed892bba63599b2d1cc0185d9ec817112c55b322e414981869a44fe8",
+    "samples.py": "8f80d7c68ca46bc3f867c64a57a7b1345e5f1452b89259a8b4da7057ce2d54a5",
+    "train.py": "97f1398d908a8de7dcb4874976e2748aa0f3f7c05617eb6c7a7858c10bb7d004",
+    "model.py": "7ad4b6ba0f6097efd246e3bdecee5aeaff81645f183cf7bd6a043cb2910f45bf",
+    "correction.py": "da0151c6370c5aa27820f556113b6d06c1f421ac4f64e92b6c735321d2f412d6",
+    "bench.py": "317c06e69339a83cec974e9e08375f9357629b7005b58bc543d18035eda91638",
+    "protocol.md": "c750403ac5b39397615768427ff22a7237c7558513298eaf654350bcc805335b",
+    "count_init.py": "e26189efea2f522864f3ed108ec250314b570333c19a7066698b19c558b261a4",
+    "count_train.py": "50989c0f1f9d6efd6055b1cae479621ba8d8237480f28780d66b1abab67df0ee",
+    "count_bench.py": "7eb217241ef9ad3bf33e8906fef470014be16aef5e0140bef0fb3464b8d691fb",
+    "context_init.py": "766ab04a7ffc139d00dbbeb2cd1ccbb9357948316be5aa70326b70bdf5ba74f8",
+    "wide_init.py": "d7d3ba1b38cfeb35cc1134e1fd2b1a647786d7c90edc6996d4e579159dc635c5",
+    "context_bench.py": "888119ade7fc44cb9df6019a1757356e58d081a8f5b411c20c28ca3dc5ca2f7f",
+    "context_design.py": "9ef071947601a6a5ec6da1b42ed774776ef1f434c832186f908d727737af0efd",
+    "grow.py": "190f28c9c8fc6e07005699a2a4ae018ea9fa9ff66e9354a1763f3f9ed77f6738",
+    "growth_train.py": "45d50a1c50f85cda443f61109e6e0778e8896533fda1ecf685e59e362db3dc7f",
+    "growth_design.py": "ed032e53b2c45ac7e6ef118858d0961444a37da7efeb46785f39799db7d16e5a",
+    "generalization.py": "b0853da98ba0a37d6de90a006e4c1a4b12a7e28026bae881ba6715eb3f46b580",
+    "growth_bench.py": "452821d08008795bac60bd9973baf37abd0c7eefac05a598a7a2efeb8529fd38",
+    "growth_protocol.md": "62b0558197d8d5999aaa4aad98af65e8a1e560aaa4890f41ea2342455dccc72f"
+  },
+  "datasets": {
+    "a": {
+      "train": "eb53d132cf0298e7d8252ccee3b02050fe219de6000033600c76afbfb3f06fb1",
+      "valid": "11dba71777bb3b1fcf0d783b5ae1972bb7b3cf1977c546ac4b7081ffe5cb834d",
+      "test": "14b9dcf5f4f2099a6234956f1a5c1266be67253ace7f1752b713d17afad85402"
+    },
+    "b": {
+      "train": "fea7fd92e33a1a12a39a1c39fc0f2ce5b3ad0fdf17ac13fa3e2c4c11d097667b",
+      "valid": "f41b278f622a0f3ef01f23d6e8327e41cacb5800f6a8d4df718ba76fc9c6ba99",
+      "test": "e28f70141bf01001ae55a1abc5f4ac7841a8404658063ec8894825b079d715ca"
+    },
+    "c": {
+      "train": "89fef7c227fae2cf974688f835e6b789574c96175b8902fd5bb37c8a9916a91c",
+      "valid": "5b6935700b5fcf6292c6a04077a5127711fbb009bf050d9999be6401397dc7a7",
+      "test": "2c7470fc93a6b2b8497a3c5471c9387a253f8e509449d6698b33fe0e0c07c886"
+    }
+  },
+  "configs": {
+    "wide": {
+      "width": 768,
+      "layers": 16,
+      "split": 10,
+      "context": 128,
+      "batch": 32,
+      "epochs": 1,
+      "lr": 2e-06
+    },
+    "wide-auto": {
+      "width": 768,
+      "layers": 16,
+      "split": 10,
+      "context": 128,
+      "batch": 32,
+      "epochs": 1,
+      "lr": 2e-06
+    },
+    "grow": {
+      "width": 768,
+      "layers": 16,
+      "split": 10,
+      "context": 128,
+      "batch": 32,
+      "epochs": 1,
+      "lr": 2e-06
+    },
+    "grow-auto": {
+      "width": 768,
+      "layers": 16,
+      "split": 10,
+      "context": 128,
+      "batch": 32,
+      "epochs": 1,
+      "lr": 2e-06
+    }
+  }
+}

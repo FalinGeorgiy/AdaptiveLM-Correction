@@ -30,7 +30,14 @@ def rebuild():
         sha, name = line.split("  ", 1)
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != sha:
             raise ValueError(f"Checksum mismatch for {name}")
+    subprocess.run([sys.executable, "research.py", "--check"], cwd=ROOT, check=True)
     commands = {
+        "contexts/growth/README.md": ["growth_report.py", "contexts/growth"],
+        "contexts/growth/comparison.svg": [
+            "growth_report.py",
+            "contexts/growth",
+            "--svg",
+        ],
         "contexts/optimizers/README.md": ["optimizer_report.py", "contexts/optimizers"],
         "contexts/optimizers/comparison.svg": [
             "optimizer_report.py",

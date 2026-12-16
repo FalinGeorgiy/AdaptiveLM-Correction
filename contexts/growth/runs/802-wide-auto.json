@@ -1,0 +1,42 @@
+{
+  "seed": 802,
+  "method": "wide-auto",
+  "base_init": "8b2833d2e02423e6f10f2a0153ae2ab609c2509c1e23be1942cf4c4968f9131f",
+  "final": "9a2115d24a5de3cf8825ebb0220a619bbaefc4e6f9e98cd8f412c8ab50e0855d",
+  "parameters": 113849856,
+  "steps": 8,
+  "compact_steps": 0,
+  "elapsed_s": 11.914513056000033,
+  "build_s": 0.23348047699983,
+  "switch_s": 0.0,
+  "max_logit_gap": null,
+  "min_new_output_max": null,
+  "calibration": [
+    {
+      "step": 1,
+      "peak": 3.2353000055780936e-08,
+      "probe_kl": 4.77684211730957
+    }
+  ],
+  "peak_mlx_bytes": 7785789304,
+  "epochs": [
+    {
+      "epoch": 1,
+      "elapsed_s": 11.914513056000033,
+      "train_nll": 1.2206978052854538,
+      "valid": {
+        "bpb": 3.5312688633013947,
+        "accuracy": 0.4414876302083333,
+        "tokens": 12288
+      },
+      "order": "55e7c1924c8c87fb17d758bba6b933481d141bb19c4aa1076909087cd2b30060"
+    }
+  ],
+  "split": "b",
+  "test": {
+    "bpb": 3.149884522305627,
+    "accuracy": 0.480224609375,
+    "tokens": 16384
+  },
+  "reload_gap": 0.0
+}

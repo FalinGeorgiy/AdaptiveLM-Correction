@@ -1,0 +1,30 @@
+{
+  "seed": 19599,
+  "method": "context",
+  "base_init": "2b812bbea3a05154a64b86ef1a1ed73cc3b9905d938e8a3ea4f4bb1f63911818",
+  "final": "a545b89b42510082045589754cd5dc21dbe1cb9b386d82294c9f91696f5acc7c",
+  "parameters": 1268736,
+  "steps": 8,
+  "elapsed_s": 0.501782071999969,
+  "build_s": 0.10253933100011636,
+  "peak_mlx_bytes": 721698216,
+  "epochs": [
+    {
+      "epoch": 1,
+      "elapsed_s": 0.5016253489998235,
+      "train_nll": 1.2789954096078873,
+      "valid": {
+        "bpb": 3.316106184321159,
+        "accuracy": 0.4527180989583333,
+        "tokens": 12288
+      },
+      "order": "892f3adb7e3bbcbe01487ce2a86dca9a76d33b646afd03db5fb9b57a1837468b"
+    }
+  ],
+  "split": "c",
+  "test": {
+    "bpb": 3.0794382357334222,
+    "accuracy": 0.49908447265625,
+    "tokens": 16384
+  }
+}
