@@ -49,3 +49,17 @@ class ReportTests(unittest.TestCase):
         s = screen["wide"]
         s["test"] = {}
         self.assertRaises(ValueError, check_run, s, s["seed"], "wide", "screen")
+
+    def test_round_trip_accepts_only_full_size_unchanged_validation(self):
+        from checkpoint_check import verify
+
+        root = Path(__file__).parent / "contexts" / "horizon"
+        r = load(root, False)[1][0]["wide"]
+        scores = r["curve"][-1]
+        verify(r, scores)
+        with self.assertRaises(ValueError):
+            verify(r, dict(scores, accuracy=0))
+        with self.assertRaises(ValueError):
+            verify(r, dict(scores, bpb=scores["bpb"] + 0.00001))
+        with self.assertRaises(ValueError):
+            verify(dict(r, parameters=100), scores)

@@ -123,3 +123,9 @@ For the optional frozen check, run `python pretrained.py --data data --out repro
 - [Contributing](CONTRIBUTING.md) explains how to check changes and report another workload.
 
 The code uses the [MIT License](LICENSE). Lua, fmt, zlib, GoogleTest and the optional pretrained model are obtained separately and retain their upstream licenses.
+
+## Checkpoint round trip
+
+Run `python checkpoint_check.py --require-cuda --download --data data --out reproduction/checkpoint` to test the public training and evaluation commands in fresh processes. This requires about 1 GB of temporary space for two float32 checkpoints. The script reuses D training and validation windows and the matched eight-byte schedules. It runs late first and wide second on seed 519257. Each pair uses a common extra shuffle in the local CLI. The training subprocess timer includes reading files, training, computing the final digest, saving weights and exiting. The complete timer also includes starting another process to verify the weight digest and score the same validation file. The temporary checkpoints are removed automatically. Keep the two JSON logs and manifest for inspection.
+
+This check has a single fixed order and no independent test evaluation. Use it to validate serialization and show the overhead outside the fit timer. Its elapsed times do not enter the four-seed estimates.
