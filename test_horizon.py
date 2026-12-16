@@ -129,3 +129,28 @@ class ExtendedTests(unittest.TestCase):
         self.assertEqual([x["step"] for x in b["calibration"]], [3])
         self.assertEqual(b["final"], run(3)[1]["final"])
         self.assertEqual(b["curve"][-1]["bpb"], evaluate(m, rows[12:14])["bpb"])
+
+    def test_scaled_wide_control_has_identical_training_path(self):
+        rows = fixture()
+        cfg = replace(WIDE, width=512, layers=7, split=4, batch=4)
+
+        def trial(scale):
+            return fit(
+                rows[:12],
+                rows[12:14],
+                "wide",
+                73,
+                wide=cfg,
+                steps=2,
+                every=1,
+                scale_only=scale,
+            )
+
+        a, ra = trial(False)
+        b, rb = trial(True)
+        self.assertEqual(ra["train_nll"], rb["train_nll"])
+        self.assertEqual(ra["prior_hash"], rb["prior_hash"])
+        x = mx.array(rows[13:15, :-1], mx.int32)
+        np.testing.assert_allclose(
+            np.array(a(x) * 0.8), np.array(b(x)), atol=5e-5, rtol=0
+        )

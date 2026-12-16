@@ -23,8 +23,33 @@ def split_e(root, previous, download=False):
     seen = {
         bytes(r) for ds in [*previous.values(), c, d] for a in ds.values() for r in a
     }
+    return replace_test(root, d, seen, TEST_FILES)
+
+
+def split_f(root, previous, download=False):
+    e = split_e(root, previous, download)
+    d = split_d(root, previous)
+    c = independent(root, previous)
+    seen = {
+        bytes(r) for ds in [*previous.values(), c, d, e] for a in ds.values() for r in a
+    }
+    return replace_test(
+        root,
+        d,
+        seen,
+        (
+            ("contrib/puff/puff.c", "crc32.c"),
+            (
+                "googletest/test/googletest-param-test-test.cc",
+                "googletest/test/googletest-output-test_.cc",
+            ),
+        ),
+    )
+
+
+def replace_test(root, d, seen, test_files):
     rows = []
-    for files, (_, sha, prefix, _) in zip(TEST_FILES, PROJECTS, strict=True):
+    for files, (_, sha, prefix, _) in zip(test_files, PROJECTS, strict=True):
         folder = prefix.split("/")[0]
         path = root / (folder + ".tar.gz")
         if hashlib.sha256(path.read_bytes()).hexdigest() != sha:

@@ -1,0 +1,8 @@
+# Whole-recipe comparison with the same output scale
+
+Keep the training and development files and compute budget of [D](horizon_protocol.md). Use a third test set F with 64 different windows from each of four more zlib and GoogleTest files. Remove windows appearing in A, B, C, D or E. [Sampler](extended_data.py) and [balanced order](extended_design.py) are fixed before any F test. Score test only for the final models. Record D validation curves at steps 0, 8, ..., 96. This follow-up compares replacing a recipe. The [matched comparison on E](extended_protocol.md) separately tests the growth schedule under eight-byte initialization.
+
+1. Wide uses the four-byte initialization and full-width training throughout as on D. Give this control the **same 0.80 readout multiplier** as the challenger, including at step zero. On development data this lowers initial table BPB from 2.74464 to 2.67216.
+2. Late uses eight-byte initialization and the schedule on E, including its 0.80 readout multiplier. Take 80 compact and 16 full-width steps.
+
+Within each pair match the initial random full-size network and shuffled batches. The priors intentionally differ. All four fresh pairs finish with a 16-layer width-768 Transformer. Keep the primary gate and timing of D, including rate probes, expansion and 13 validation passes. Report secondary time to 2.640 validation BPB, between the two known starting scores. To expose progress from optimization also tabulate time to match each full-width run's best observed BPB, including time zero and misses. These comparisons cannot isolate the cause of an effect or establish training to convergence. No test-based choices.

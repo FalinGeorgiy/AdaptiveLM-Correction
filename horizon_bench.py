@@ -1,4 +1,4 @@
-"""Compare complete 96-step schedules with validation trajectories on splits D and E."""
+"""Compare complete 96-step schedules with validation trajectories on splits D, E and F."""
 
 import argparse
 import hashlib
@@ -15,7 +15,7 @@ import suffix_init
 import wide_init
 from bench import ROOT, read, save, setup
 from count_train import WIDE, adamw
-from extended_data import split_e
+from extended_data import split_e, split_f
 from growth_train import calibrated_step, switch
 from horizon_data import split_d
 from horizon_design import EVERY, SCREEN, STEPS, SWITCH, TARGET, choose, orders
@@ -25,9 +25,20 @@ from train import digest, flat, validate
 
 
 def fit(
-    train, valid, mode, seed, *, wide=WIDE, steps=STEPS, every=EVERY, extended=False
+    train,
+    valid,
+    mode,
+    seed,
+    *,
+    wide=WIDE,
+    steps=STEPS,
+    every=EVERY,
+    extended=False,
+    scale_only=False,
 ):
     validate(train, wide)
+    if scale_only and (extended or mode != "wide"):
+        raise ValueError("Scaling alone applies to four-byte full width")
     if (
         mode not in SWITCH
         or (extended and mode not in ("wide", "late", "compact"))
@@ -79,11 +90,11 @@ def fit(
     def score(step):
         # Apply the same readout correction to both arms. Restore the exact
         # training weight until the last score, then save the corrected head.
-        if extended:
+        if extended or scale_only:
             head = m.tail.head.weight
             m.tail.head.weight = ext.SCALE * head
         scores = evaluate(m, valid)
-        if extended and step < steps:
+        if (extended or scale_only) and step < steps:
             m.tail.head.weight = head
         mx.synchronize()
         curve.append(
@@ -143,7 +154,7 @@ def fit(
         **(
             dict(readout_scale=ext.SCALE, compact_peak=ext.COMPACT_PEAK)
             if extended
-            else {}
+            else (dict(readout_scale=ext.SCALE) if scale_only else {})
         ),
         seed=seed,
         parameters=sum(w.size for w in weights.values()),
@@ -164,18 +175,29 @@ def fit(
     )
 
 
-def run(data, out, screen=None, download=False, require_cuda=False, extended=False):
+def run(
+    data,
+    out,
+    screen=None,
+    download=False,
+    require_cuda=False,
+    extended=False,
+    recipes=False,
+):
+    if recipes and (extended or screen):
+        raise ValueError("Select exactly one experiment")
     if extended and screen:
         raise ValueError("The extended schedule has no screen")
     if require_cuda and (not mx.cuda.is_available() or mx.default_device() != mx.gpu):
         raise RuntimeError("CUDA required")
     out.mkdir(parents=True, exist_ok=False)
     sets = setup(data, out / "base", download)
-    d = (split_e if extended else split_d)(data, sets, download)
+    sampler = split_f if recipes else (split_e if extended else split_d)
+    d = sampler(data, sets, download)
     meta = read(out / "base/manifest.json")
     for key in ("config", "mix", "shrink"):
         del meta[key]
-    meta["datasets"]["e" if extended else "d"] = {
+    meta["datasets"]["f" if recipes else ("e" if extended else "d")] = {
         k: hashlib.sha256(v.tobytes()).hexdigest() for k, v in d.items()
     }
     for name in (
@@ -194,13 +216,18 @@ def run(data, out, screen=None, download=False, require_cuda=False, extended=Fal
         "horizon_protocol.md",
     ):
         meta["sources"][name] = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
-    for name in ("extended_design.py", "extended_data.py", "extended_protocol.md"):
+    for name in (
+        "extended_design.py",
+        "extended_data.py",
+        "extended_protocol.md",
+        "recipes_protocol.md",
+    ):
         meta["sources"][name] = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
     meta.update(
         steps=STEPS,
         every=EVERY,
-        target=ext.TARGET if extended else TARGET,
-        mid=asdict(LONG if extended else MID),
+        target=ext.RECIPE_TARGET if recipes else (ext.TARGET if extended else TARGET),
+        mid=asdict(LONG if extended or recipes else MID),
         wide=asdict(WIDE),
         epochs=STEPS * WIDE.batch // len(d["train"]),
     )
@@ -224,18 +251,27 @@ def run(data, out, screen=None, download=False, require_cuda=False, extended=Fal
             for k in SCREEN
         }
     meta.update(orders=schedule, phase="confirm" if screen else "screen")
-    if extended:
-        schedule = ext.ORDERS
+    if extended or recipes:
+        schedule = ext.RECIPE_ORDERS if recipes else ext.ORDERS
         meta.update(
-            phase="extended",
+            phase="recipes" if recipes else "extended",
             orders=schedule,
             readout_scale=ext.SCALE,
             compact_peak=ext.COMPACT_PEAK,
         )
+    if recipes:
+        meta["wide_prior"] = asdict(MID)
     save(out / "manifest.json", meta)
     (out / "runs").mkdir()
     print("Starting", meta["phase"], meta["hardware"], schedule, flush=True)
-    for name in ("wide", "late" if extended else "middle"):
+
+    def options(arm):
+        return dict(
+            extended=extended or (recipes and arm == "late"),
+            scale_only=recipes and arm == "wide",
+        )
+
+    for name in ("wide", "late" if extended or recipes else "middle"):
         fit(
             sets["a"]["train"][:64],
             sets["a"]["valid"][:32],
@@ -243,14 +279,14 @@ def run(data, out, screen=None, download=False, require_cuda=False, extended=Fal
             23,
             steps=2,
             every=2,
-            extended=extended,
+            **options(name),
         )
     for key, arms in schedule.items():
         seen = set()
         for arm in arms:
-            m, r = fit(d["train"], d["valid"], arm, int(key), extended=extended)
+            m, r = fit(d["train"], d["valid"], arm, int(key), **options(arm))
             seen.add(r["order"])
-            if screen or extended:
+            if screen or extended or recipes:
                 r["test"] = evaluate(m, d["test"])
             del m
             save(out / "runs" / f"{key}-{arm}.json", r)
@@ -270,6 +306,7 @@ if __name__ == "__main__":
     p.add_argument("--data", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--screen", type=Path)
+    p.add_argument("--recipes", action="store_true")
     p.add_argument("--extended", action="store_true")
     p.add_argument("--download", action="store_true")
     p.add_argument("--require-cuda", action="store_true")
