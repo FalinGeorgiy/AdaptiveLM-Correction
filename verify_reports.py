@@ -1,0 +1,65 @@
+"""Reproduce the published reports with the Python standard library."""
+
+import argparse
+import hashlib
+import subprocess
+import sys
+import tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).parent.resolve()
+MANIFEST = ROOT / "SHA256SUMS"
+
+
+def update():
+    """Regenerate checksums for tracked files, excluding the manifest itself."""
+    paths = (
+        subprocess.check_output(["git", "ls-files", "-z"], cwd=ROOT)
+        .decode()
+        .split("\0")
+    )
+    lines = []
+    for name in sorted(p for p in paths if p and p != MANIFEST.name):
+        sha = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+        lines.append(f"{sha}  {name}\n")
+    MANIFEST.write_text("".join(lines))
+
+
+def rebuild():
+    for line in MANIFEST.read_text().splitlines():
+        sha, name = line.split("  ", 1)
+        if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != sha:
+            raise ValueError(f"Checksum mismatch for {name}")
+    commands = {
+        "results/summary.json": ["analyze.py", "results"],
+        "delayed/summary.json": ["analyze.py", "delayed"],
+        "sampling/README.md": ["sampling_report.py", "sampling"],
+        "sampling/cost.svg": ["sampling_report.py", "sampling", "--svg"],
+    }
+    for path, args in commands.items():
+        rebuilt = subprocess.check_output([sys.executable, *args], cwd=ROOT)
+        if rebuilt != (ROOT / path).read_bytes():
+            raise ValueError(f"Rebuild mismatch for {path}")
+        print("Verified", path)
+    with tempfile.TemporaryDirectory() as temp:
+        report = Path(temp) / "report.html"
+        subprocess.run(
+            [sys.executable, "render.py", "results", "delayed", report],
+            cwd=ROOT,
+            check=True,
+        )
+        if report.read_bytes() != (ROOT / "report.html").read_bytes():
+            raise ValueError("Rebuild mismatch for report.html")
+        print("Verified report.html")
+
+
+if __name__ == "__main__":
+    p = argparse.ArgumentParser(description=__doc__)
+    p.add_argument(
+        "--update-checksums",
+        action="store_true",
+        help="Update checksums for tracked files in a Git clone before verification",
+    )
+    if p.parse_args().update_checksums:
+        update()
+    rebuild()

@@ -65,7 +65,9 @@ def factor(probs):
     hidden = u[:, :r] * np.sqrt(s[:r])
     decoder = vt.T[:, :r] * np.sqrt(s[:r])
     norms = (hidden**2).sum(1)
-    peak = norms.max()
+    # Identical logits in every column give a zero readout. Keep a unit
+    # hidden state in the unused direction instead of dividing by zero.
+    peak = max(float(norms.max()), np.finfo(np.float64).eps)
     # Reserve one direction ignored by the readout for LayerNorm compensation.
     hidden = np.column_stack([hidden, np.sqrt(np.maximum(peak - norms, 0))])
     decoder = np.column_stack([decoder, np.zeros(256)])

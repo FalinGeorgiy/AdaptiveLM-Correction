@@ -9,6 +9,7 @@ import mlx.core as mx
 import numpy as np
 
 from bench import save
+from count_train import COUNT, train_model
 from model import LM, Config, evaluate
 from sampling_bench import CANDIDATES, fit_sampled
 from train import METHODS, digest, fit, flat
@@ -47,14 +48,13 @@ def main():
         t.add_argument("--" + arg, type=Path, required=True, nargs="+")
     t.add_argument(
         "--mode",
-        choices=(*METHODS, *CANDIDATES),
+        choices=(*METHODS, *CANDIDATES, "count"),
         default="full",
     )
-    t.add_argument("--epochs", type=int, default=12)
+    t.add_argument("--epochs", type=int, help="Defaults to 4 for count, 12 otherwise")
     t.add_argument(
         "--warm",
         type=int,
-        default=3,
         help="Full epochs before enabling caching or sampling",
     )
     t.add_argument("--seed", type=int, default=611)
@@ -76,9 +76,17 @@ def main():
     args = parser.parse_args()
     mx.set_cache_limit(256 * 1024**2)
     if args.action == "train":
+        if args.epochs is None:
+            args.epochs = COUNT.epochs if args.mode == "count" else 12
+        if args.mode == "count" and args.warm is not None:
+            parser.error("--warm only applies to cache or sampling schedules")
+        if args.warm is None:
+            args.warm = 3
         if not (0 <= args.mix <= 1 and np.isfinite(args.shrink) and args.shrink > 0):
             parser.error("Invalid correction values")
-        if args.mode in CANDIDATES and (args.mix != 0.8 or args.shrink != 4.0):
+        if args.mode in (*CANDIDATES, "count") and (
+            args.mix != 0.8 or args.shrink != 4.0
+        ):
             parser.error("--mix and --shrink only apply to cache corrections")
         if args.out.exists():
             parser.error("Use a new output directory")
@@ -88,7 +96,11 @@ def main():
             parser.error("Use at least four epochs")
         if not 1 <= args.warm < args.epochs:
             parser.error("Use 1 <= warm < epochs")
-        cfg = Config(epochs=args.epochs, warm=args.warm)
+        cfg = Config(
+            epochs=args.epochs,
+            warm=args.warm,
+            lr=COUNT.lr if args.mode == "count" else Config.lr,
+        )
         val = windows(args.valid, cfg.context)
         x = windows(args.train, cfg.context, val)
         size = min(len(x), args.limit if args.limit is not None else len(x))
@@ -101,7 +113,9 @@ def main():
             f"Training windows {len(x)}, validation {len(val)}, method {method}",
             flush=True,
         )
-        if method in CANDIDATES:
+        if method == "count":
+            model, r = train_model(x, val, method, args.seed, cfg, verbose=True)
+        elif method in CANDIDATES:
             model, r = fit_sampled(x, val, method, args.seed, cfg, verbose=True)
             r["candidates"] = CANDIDATES[method]
         else:
