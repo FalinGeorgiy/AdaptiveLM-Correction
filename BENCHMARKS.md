@@ -21,7 +21,7 @@ Append `--svg` to a report command to emit the chart. The D screen must precede 
 | Study | Fixed comparison | Measured source |
 |---|---|---|
 | [D](contexts/horizon/README.md) | Matched four-byte priors with validation-only selection | [a83aad0](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/a83aad0cf3336fb4b6c51439bd837c7a617684ea) |
-| [E](extended_protocol.md) | Matched eight-byte priors and a compact control | [e4019df](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/e4019dfaf7ea1eae9b244ac48f927516a3f3acd7) |
+| [E](contexts/horizon/extended.md) | Matched eight-byte priors and a compact control | [e4019df](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/e4019dfaf7ea1eae9b244ac48f927516a3f3acd7) |
 | [F](recipes_protocol.md) | Change both the initialization and training schedule with a common output scale | [5aa52dd](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/5aa52dd8c5803c410907fe8bf54351a84e677924) |
 
 All three studies reuse the same training and validation windows. Final test files differ. Each run builds its initialization solely from training bytes. Validation informed the experiment designs. Compare arms within a study. The earlier [audit](audit/README.md) covers the original experiments and predates these runs.

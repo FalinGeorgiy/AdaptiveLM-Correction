@@ -63,3 +63,16 @@ class ReportTests(unittest.TestCase):
             verify(r, dict(scores, bpb=scores["bpb"] + 0.00001))
         with self.assertRaises(ValueError):
             verify(dict(r, parameters=100), scores)
+
+    def test_matched_eight_byte_control_has_no_eligible_target(self):
+        root = Path(__file__).parent / "contexts" / "horizon"
+        meta, blocks, choice, _ = load(root, True)
+        self.assertEqual(choice, "late")
+        for b in blocks:
+            self.assertEqual(first_hit(b["wide"], meta["target"])["step"], 8)
+            self.assertIsNone(first_hit(b["late"], meta["target"]))
+            self.assertIsNone(first_hit(b["compact"], meta["target"]))
+            self.assertLess(
+                b["late"]["test"]["accuracy"], b["wide"]["test"]["accuracy"]
+            )
+        self.assertEqual(paired(blocks, choice)[2:], (0, False))

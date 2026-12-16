@@ -10,6 +10,12 @@
 
 ## Three epochs at a final size of 113.85M
 
+**The same eight-byte initialization at both sizes** gave a 3.31× time ratio over 96 updates on a Tesla T4. Training at full size took 113.30 s. Growing after 80 updates took 34.25 s. [All four pairs](contexts/horizon/extended.md) lost some test accuracy (mean −0.076 percentage points). The change in test loss was inconclusive (−0.00192 BPB, paired 95% t interval −0.01467 to +0.01083). Staying at 12M parameters took 16.14 s, with almost identical test scores to growth.
+
+![Paired validation trajectories at equal initialization](contexts/horizon/extended.svg)
+
+**More steps hurt validation loss here.** In all three arms, the best average validation loss came at step eight. Every run ended above its initial loss. Only the full-width reference reached 2.590 BPB as a 113.85M model, taking 12.60–13.89 s. The growth run first crossed the threshold while still compact and lost that advantage before expanding.
+
 The [four-byte experiment](contexts/horizon/README.md) expanded a 4.90M model halfway through 96 steps. It finished in 61.23 s vs 113.93 s on a Tesla T4. Test loss rose by 0.03087 BPB and accuracy fell by 0.233 percentage points. The full-width model reached 2.740 validation BPB in 12 to 22 s. Growth missed it on all four seeds.
 
 [Run the three-epoch experiments](BENCHMARKS.md#three-epoch-experiments) in Colab or locally. A complete three-epoch run processes 393,216 byte targets from 1,024 training windows. These experiments test short schedules on C and C++ source files. They cannot establish faster convergence on a large corpus.
