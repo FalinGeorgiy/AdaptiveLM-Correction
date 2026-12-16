@@ -149,3 +149,41 @@ class LocalTests(unittest.TestCase):
                     restore(path, "wrong")
         self.assertAlmostEqual(rate(4096, 4096), 0.00003)
         self.assertAlmostEqual(rate(128, 4096), 0.0003)
+
+
+@unittest.skipIf(torch is None, "Install PyTorch for state cloning checks")
+class ForkTests(unittest.TestCase):
+    def test_isolated_adam_moments_and_rate_groups(self):
+        import math
+
+        from depth_fork import branch, multiplier, state_hash
+        from stream_bench import fingerprint, optimizer, rate, update
+        from stream_model import StreamLM
+
+        torch.manual_seed(231)
+        model = StreamLM(16, 16, 4)
+        opt = optimizer(model)
+        scaler = torch.amp.GradScaler("cpu", init_scale=512.0)
+        batch = torch.randint(256, (2, 17))
+        with patch("torch.autocast", return_value=torch.autocast("cpu", enabled=False)):
+            update(model, opt, scaler, batch, 4, 1)
+            prefix = (model, opt, scaler)
+            original = fingerprint(model), state_hash(*prefix)
+            tail = branch(*prefix)
+            self.assertEqual(original, (fingerprint(tail[0]), state_hash(*tail)))
+            factor = multiplier(1)
+            self.assertAlmostEqual(factor, 1 / (128 * math.sqrt(12)))
+            self.assertEqual(multiplier(128), multiplier(1024))
+            self.assertRaises(ValueError, multiplier, 0)
+            update(*tail, batch, 16, 2, new_factor=factor)
+            self.assertEqual(original, (fingerprint(model), state_hash(*prefix)))
+            self.assertNotEqual(original[0], fingerprint(tail[0]))
+            for group in tail[1].param_groups:
+                for v in group["params"]:
+                    new = any(
+                        v is param
+                        for b in tail[0].blocks[4:]
+                        for param in b.parameters()
+                    )
+                    self.assertEqual(group["lr"], rate(2) * (factor if new else 1.0))
+                    self.assertEqual(tail[1].state[v]["step"].item(), 1 if new else 2)

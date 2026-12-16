@@ -84,9 +84,11 @@ def neutral(m, x):
     return gap
 
 
-def update(m, opt, scaler, rows, depth, step, total=plan.STEPS):
+def update(m, opt, scaler, rows, depth, step, total=plan.STEPS, *, new_factor=1.0):
     for group in opt.param_groups:
-        group["lr"] = rate(step, total)
+        group["lr"] = rate(step, total) * (
+            new_factor if group.get("new_block") else 1.0
+        )
     for retry in range(10):
         opt.zero_grad(set_to_none=True)
         with torch.autocast("cuda", dtype=torch.float16):
