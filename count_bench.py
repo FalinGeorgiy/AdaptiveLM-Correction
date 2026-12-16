@@ -75,11 +75,28 @@ def run(data, out, repeat=False):
 
 
 def run_suite(
-    data, out, orders, configs, split_for, make_controls, sources, fit=train_model
+    data,
+    out,
+    orders,
+    configs,
+    split_for,
+    make_controls,
+    sources,
+    fit=train_model,
+    extra=None,
 ):
     """Time complete recipes with common data, warm-up, logging and reload checks."""
     inputs = setup(data, out / "base")
     meta = read(out / "base" / "manifest.json")
+    if extra is not None:
+        for key, d in extra(inputs).items():
+            if key in inputs:
+                raise ValueError("Duplicate split")
+            inputs[key] = d
+            meta["datasets"][key] = {
+                part: hashlib.sha256(rows.tobytes()).hexdigest()
+                for part, rows in d.items()
+            }
     for k in ("config", "mix", "shrink"):
         del meta[k]
     meta.update(

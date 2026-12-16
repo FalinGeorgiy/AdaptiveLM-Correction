@@ -9,10 +9,14 @@ import mlx.core as mx
 import numpy as np
 
 from bench import save
-from count_train import COUNT, RECIPES, ContextConfig, train_model
+from count_train import COUNT, RECIPES, WIDE, ContextConfig, train_model
+from growth_design import ARMS
+from growth_train import fit as fit_growth
 from model import LM, Config, evaluate
 from sampling_bench import CANDIDATES, fit_sampled
 from train import METHODS, digest, fit, flat
+
+DENSE = {**RECIPES, **dict.fromkeys(ARMS, WIDE)}
 
 
 def windows(files, context, exclude=None):
@@ -48,13 +52,13 @@ def main():
         t.add_argument("--" + arg, type=Path, required=True, nargs="+")
     t.add_argument(
         "--mode",
-        choices=(*METHODS, *CANDIDATES, "count", *RECIPES),
+        choices=(*METHODS, *CANDIDATES, "count", *DENSE),
         default="full",
     )
     t.add_argument(
         "--epochs",
         type=int,
-        help="Fixed at 0 for direct and 1 for context or wide. Defaults to 4 for count, 12 otherwise",
+        help="Fixed at 0 for direct and 1 for context, wide and growth modes. Defaults to 4 for count, 12 otherwise",
     )
     t.add_argument(
         "--warm",
@@ -80,11 +84,11 @@ def main():
     args = parser.parse_args()
     mx.set_cache_limit(256 * 1024**2)
     if args.action == "train":
-        if args.mode in ("count", *RECIPES) and args.warm is not None:
+        if args.mode in ("count", *DENSE) and args.warm is not None:
             parser.error("--warm only applies to cache or sampling schedules")
         if not (0 <= args.mix <= 1 and np.isfinite(args.shrink) and args.shrink > 0):
             parser.error("Invalid correction values")
-        if args.mode in (*CANDIDATES, "count", *RECIPES) and (
+        if args.mode in (*CANDIDATES, "count", *DENSE) and (
             args.mix != 0.8 or args.shrink != 4.0
         ):
             parser.error("--mix and --shrink only apply to cache corrections")
@@ -92,8 +96,8 @@ def main():
             parser.error("Use a new output directory")
         if {f.resolve() for f in args.train} & {f.resolve() for f in args.valid}:
             parser.error("Keep validation separate")
-        if args.mode in RECIPES:
-            cfg = RECIPES[args.mode]
+        if args.mode in DENSE:
+            cfg = DENSE[args.mode]
             if args.epochs is not None and args.epochs != cfg.epochs:
                 parser.error(f"{args.mode} requires --epochs {cfg.epochs}")
         else:
@@ -122,7 +126,13 @@ def main():
             f"Training windows {len(x)}, validation {len(val)}, method {method}",
             flush=True,
         )
-        if method in ("count", *RECIPES):
+        if method in ARMS and method != "wide":
+            if size < 2 * cfg.batch:
+                parser.error(
+                    f"{method} needs at least {2 * cfg.batch} training windows"
+                )
+            model, r = fit_growth(x, val, method, args.seed, cfg, verbose=True)
+        elif method in ("count", *DENSE):
             model, r = train_model(x, val, method, args.seed, cfg, verbose=True)
         elif method in CANDIDATES:
             model, r = fit_sampled(x, val, method, args.seed, cfg, verbose=True)
@@ -145,7 +155,7 @@ def main():
         save(args.out / "run.json", dict(config=asdict(cfg), stats=r))
     else:
         d = json.loads((args.model / "run.json").read_text())
-        config_type = ContextConfig if d["stats"]["method"] in RECIPES else Config
+        config_type = ContextConfig if d["stats"]["method"] in DENSE else Config
         cfg = config_type(**d["config"])
         m = restore(cfg, args.model / "model.safetensors", d["stats"]["final"])
         print(json.dumps(evaluate(m, windows(args.test, cfg.context)), indent=2))

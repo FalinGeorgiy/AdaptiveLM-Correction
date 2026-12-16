@@ -8,6 +8,10 @@ Can a Transformer start with useful predictions before the first gradient update
 
 **One epoch beat the previous four-epoch recipe on both C/C++ splits.** In 16 paired comparisons on two devices, the new 1.27M-parameter recipe took less time, reduced test loss and improved next-byte accuracy. The gain comes from a better starting point and fewer optimizer steps. Counting and weight construction are included in every timing.
 
+## Progressive training
+
+The [growth study](growth_protocol.md) tests whether the first seven updates can run on a compact network before transferring the learned function to a larger one. Both models predict bytes with the same vocabulary. Try `--mode grow` for the fixed schedule or `--mode grow-auto` to estimate the learning rate on training inputs. The growth modes need at least two batches. Only the final wide checkpoint is saved.
+
 ## Measured results
 
 | GPU | Split | Previous → new steps | Median paired speedup | Test bits per byte ↓ | Next-byte accuracy ↑ |
@@ -74,6 +78,9 @@ Use distinct files for train, validation and test. Each run writes `model.safete
 | `context` | Three-byte counts | 1 |
 | `wide` | Three-byte counts expanded into 16 blocks | 1 |
 | `count` | Previous two-byte method | 4 |
+| `wide-auto` | Wide prior with automatic rate calibration | 1 |
+| `grow` | Compact training followed by full-width training | 1 |
+| `grow-auto` | Progressive training with an estimated rate per size | 1 |
 | `full` | Random, CLI default | 12 |
 
 ## How the three-byte initialization works
