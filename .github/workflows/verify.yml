@@ -21,6 +21,7 @@ jobs:
       - name: Check files and rebuild published reports
         run: python verify_reports.py
       - name: Install CPU test dependencies
-        run: python -m pip install --only-binary=:all: -r requirements.txt "mlx[cpu]==0.32.5"
+        run: |
+          python -m pip install --only-binary=:all: -r requirements.txt "mlx[cpu]==0.32.5"
       - name: Run numerical and integration tests
         run: python -m unittest discover -v
