@@ -10,15 +10,33 @@
 
 ## Three epochs at a final size of 113.85M
 
-**The same eight-byte initialization at both sizes** gave a 3.31× time ratio over 96 updates on a Tesla T4. Training at full size took 113.30 s. Growing after 80 updates took 34.25 s. [All four pairs](contexts/horizon/extended.md) lost some test accuracy (mean −0.076 percentage points). The change in test loss was inconclusive (−0.00192 BPB, paired 95% t interval −0.01467 to +0.01083). Staying at 12M parameters took 16.14 s, with almost identical test scores to growth.
+**Changing the initialization and training schedule together beat the earlier baseline in all four pairs. With identical initialization, progressive training missed the quality criteria.** All runs below use AdamW for 96 updates on the same 1,024 C and C++ training windows. Each pair gets the same batch stream and ends at 113,849,856 parameters. The three experiments use different test files. Read across each row.
+
+| Four pairs per experiment on one T4 | Mean fit seconds | Time ratio | Test BPB change ↓ | Test accuracy change ↑ | Strict wins |
+|---|---:|---:|---:|---:|---:|
+| [F · Four-byte full width vs eight-byte growth](contexts/horizon/recipes.md) | 114.03 → 34.37 | 3.32× | −0.01810 | +0.967 pp | 4/4 |
+| [E · Eight bytes for both](contexts/horizon/extended.md) | 113.30 → 34.25 | 3.31× | −0.00192 | −0.076 pp | 0/4 |
+| [D · Four bytes for both](contexts/horizon/README.md) | 113.93 → 61.23 | 1.86× | +0.03087 | −0.233 pp | 0/4 |
+
+A strict win requires less time, no higher validation or test bits per byte (BPB), and no lower test accuracy. Ratios are geometric means. Accuracy changes are percentage points. The timers include model construction and 13 validation passes. See the [complete ledger](contexts/horizon/runs.csv) and [separate save and reload check](contexts/horizon/checkpoint.md).
+
+### What the improvement buys
+
+The new recipe initializes a 12M model from up to eight bytes of training history, takes 80 compact updates, transfers the predictor and takes 16 full-width updates. Both arms of F apply a 0.80 multiplier to the output logits. Test accuracy rose from 51.51% to 52.48%. The paired 95% t interval for the time ratio was 3.28–3.36×. Growth cut the estimated training matrix work by 74.6%. Peak MLX memory stayed near 7.2 GiB.
+
+**The validation advantage was already present before training.** On F the new model started 0.08140 BPB ahead on validation. The lead narrowed to 0.06313 by step 96. The first full-size measurement after expansion beat the best validation score of the earlier recipe in 24.82–25.22 s. The previous recipe missed the fixed 2.640 target in all four trials.
+
+![Validation loss at equal output scale and different initializations](contexts/horizon/recipes.svg)
+
+### What happens with a stronger reference
+
+With the eight-byte start on both sides (E), the full-size reference reached 2.590 validation BPB in 12.60–13.89 s. Every growth run crossed that threshold while still compact and lost the advantage before expanding. All four ended with lower test accuracy than full width. The test loss difference was inconclusive (paired 95% t interval −0.01467 to +0.01083 BPB). The 12M control took 16.14 s and scored 2.82200 test BPB with 56.731% accuracy. Growth scored 2.82196 BPB with 56.727% accuracy.
 
 ![Paired validation trajectories at equal initialization](contexts/horizon/extended.svg)
 
-**More steps hurt validation loss here.** In all three arms, the best average validation loss came at step eight. Every run ended above its initial loss. Only the full-width reference reached 2.590 BPB as a 113.85M model, taking 12.60–13.89 s. The growth run first crossed the threshold while still compact and lost that advantage before expanding.
+Each E arm had its best mean validation loss at step eight. All 12 fits ended above their starting loss. The 393,216 processed targets include three passes over a small, repeated dataset. These experiments cannot establish faster convergence on a large corpus. A useful next test would compare against a tuned early-stopping reference on a fresh stream of unique training windows from new projects.
 
-The [four-byte experiment](contexts/horizon/README.md) expanded a 4.90M model halfway through 96 steps. It finished in 61.23 s vs 113.93 s on a Tesla T4. Test loss rose by 0.03087 BPB and accuracy fell by 0.233 percentage points. The full-width model reached 2.740 validation BPB in 12 to 22 s. Growth missed it on all four seeds.
-
-[Run the three-epoch experiments](BENCHMARKS.md#three-epoch-experiments) in Colab or locally. A complete three-epoch run processes 393,216 byte targets from 1,024 training windows. These experiments test short schedules on C and C++ source files. They cannot establish faster convergence on a large corpus.
+[Run the three-epoch experiments](BENCHMARKS.md#three-epoch-experiments) in Colab or locally. The earlier studies follow below.
 
 ## Seven compact updates and one wide update
 

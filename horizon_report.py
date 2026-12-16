@@ -33,7 +33,7 @@ def valid_score(e, tokens):
 
 
 def check_run(r, seed, mode, phase):
-    extended = phase in ("extended", "recipes")
+    extended = phase in ("extended", "recipes", "checkpoint")
     n = SWITCH[mode]
     require(
         (r["method"], r["seed"], r["compact_steps"], r["steps"])
@@ -49,8 +49,11 @@ def check_run(r, seed, mode, phase):
         len(r["train_nll"]) == STEPS and math.isfinite(sum(r["train_nll"])),
         "Missing or invalid losses",
     )
-    require(("test" in r) == (phase != "screen"), "Test isolation failure")
-    if phase != "screen":
+    require(
+        ("test" in r) == (phase not in ("screen", "checkpoint")),
+        "Test isolation failure",
+    )
+    if phase not in ("screen", "checkpoint"):
         require(
             valid_score(r["test"], 32768 if extended else 16384), "Invalid test score"
         )
@@ -307,6 +310,34 @@ def report(meta, blocks, choice, screen):
         improved = sum(c[-1]["bpb"] < c[0]["bpb"] for c in curves)
         print(
             f"| {k} | {avgs[0]:.5f} | {best_step} | {min(avgs):.5f} | {avgs[-1]:.5f} | {avgs[-1] - avgs[0]:+.5f} | {improved}/{len(blocks)} |"
+        )
+    if recipes:
+        print("\n### Where does the final gap come from?\n")
+        print(
+            "Pair seeds before averaging. For each metric the final gap equals the starting gap plus the difference between training changes. Gaps are late minus wide. The BPB and accuracy signs have opposite meanings.\n"
+        )
+        print(
+            "| Validation metric | Gap at step 0 | Gap from subsequent changes (95% t) | Gap at step 96 |"
+        )
+        print("|---|---:|---:|---:|")
+        for field, mult, label in (
+            ("bpb", 1, "BPB"),
+            ("accuracy", 100, "Accuracy (pp)"),
+        ):
+
+            def gaps(i):
+                return [
+                    mult * (b[choice]["curve"][i][field] - b["wide"]["curve"][i][field])
+                    for b in blocks
+                ]
+
+            before, after = gaps(0), gaps(-1)
+            q = interval([y - x for x, y in zip(before, after, strict=True)])
+            print(
+                f"| {label} | {mean(before):+.5f} | {q['estimate']:+.5f} [{q['t_low']:+.5f}, {q['t_high']:+.5f}] | {mean(after):+.5f} |"
+            )
+        print(
+            "\nStep zero compares different initialized functions. Changes include both training and transfer. This is an accounting identity. It cannot identify the separate causal effects of the history length, the number of selected contexts or the optimizer. Test scores are available only at step 96."
         )
     print("\n## Paired effects\n")
     print(

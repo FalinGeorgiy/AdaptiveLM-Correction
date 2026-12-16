@@ -76,3 +76,21 @@ class ReportTests(unittest.TestCase):
                 b["late"]["test"]["accuracy"], b["wide"]["test"]["accuracy"]
             )
         self.assertEqual(paired(blocks, choice)[2:], (0, False))
+
+    def test_trial_ledger_distinguishes_unmeasured_tests_and_misses(self):
+        from horizon_export import rows
+
+        root = Path(__file__).parent / "contexts" / "horizon"
+        data = list(rows(root))
+        self.assertEqual(len(data), 35)
+        self.assertEqual(len({x["log"] for x in data}), 35)
+        self.assertEqual(sum(r["test_bpb"] is None for r in data), 7)
+        self.assertEqual(sum(r["through_reload_eval_s"] is not None for r in data), 2)
+        for r in data:
+            self.assertEqual(r["compact_steps"] + r["wide_steps"], r["steps"])
+            if r["phase"] == "extended" and r["mode"] == "late":
+                self.assertIsNone(r["first_wide_hit_s"])
+                self.assertEqual(r["target_bpb"], 2.590)
+            if r["phase"] == "recipes":
+                self.assertEqual(r["output_multiplier"], 0.8)
+                self.assertEqual(r["history_bytes"], 8 if r["mode"] == "late" else 4)

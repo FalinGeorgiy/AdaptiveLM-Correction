@@ -22,7 +22,7 @@ Append `--svg` to a report command to emit the chart. The D screen must precede 
 |---|---|---|
 | [D](contexts/horizon/README.md) | Matched four-byte priors with validation-only selection | [a83aad0](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/a83aad0cf3336fb4b6c51439bd837c7a617684ea) |
 | [E](contexts/horizon/extended.md) | Matched eight-byte priors and a compact control | [e4019df](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/e4019dfaf7ea1eae9b244ac48f927516a3f3acd7) |
-| [F](recipes_protocol.md) | Change both the initialization and training schedule with a common output scale | [5aa52dd](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/5aa52dd8c5803c410907fe8bf54351a84e677924) |
+| [F](contexts/horizon/recipes.md) | Change both the initialization and training schedule with a common output scale | [5aa52dd](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/5aa52dd8c5803c410907fe8bf54351a84e677924) |
 
 All three studies reuse the same training and validation windows. Final test files differ. Each run builds its initialization solely from training bytes. Validation informed the experiment designs. Compare arms within a study. The earlier [audit](audit/README.md) covers the original experiments and predates these runs.
 
@@ -124,8 +124,14 @@ For the optional frozen check, run `python pretrained.py --data data --out repro
 
 The code uses the [MIT License](LICENSE). Lua, fmt, zlib, GoogleTest and the optional pretrained model are obtained separately and retain their upstream licenses.
 
+## Verify the individual fits
+
+The [run ledger](contexts/horizon/runs.csv) gives one row per fit on D, E or F, including the validation screen and checkpoint check. Accuracy is a fraction. Blank test scores mean that only validation was evaluated. A blank hit time with a target means the fitted network never met the threshold at full size on the recorded grid. Per-stage optimizer rates, training losses and validation curves are in the linked JSON records.
+
+Run `python verify_horizon_data.py --data data --download --history` from a full clone with the training dependencies installed. This rebuilds source windows and all ordered three-epoch input streams on the CPU, checks for reused test windows and compares source fingerprints with the original Git revisions. Omit `--history` in a release ZIP. The [standard report check](verify_reports.py) rebuilds the ledger and figures offline without MLX or the original data.
+
 ## Checkpoint round trip
 
-Run `python checkpoint_check.py --require-cuda --download --data data --out reproduction/checkpoint` to test the public training and evaluation commands in fresh processes. This requires about 1 GB of temporary space for two float32 checkpoints. The script reuses D training and validation windows and the matched eight-byte schedules. It runs late first and wide second on seed 519257. Each pair uses a common extra shuffle in the local CLI. The training subprocess timer includes reading files, training, computing the final digest, saving weights and exiting. The complete timer also includes starting another process to verify the weight digest and score the same validation file. The temporary checkpoints are removed automatically. Keep the two JSON logs and manifest for inspection.
+[See the measured fit, save and reload times](contexts/horizon/checkpoint.md). Run `python checkpoint_check.py --require-cuda --download --data data --out reproduction/checkpoint` to test the public training and evaluation commands in fresh processes. This requires about 1 GB of temporary space for two float32 checkpoints. The script reuses D training and validation windows and the matched eight-byte schedules. It runs late first and wide second on seed 519257. Each pair uses a common extra shuffle in the local CLI. The training subprocess timer includes reading files, training, computing the final digest, saving weights and exiting. The complete timer also includes starting another process to verify the weight digest and score the same validation file. The temporary checkpoints are removed automatically. Keep the two JSON logs and manifest for inspection.
 
 This check has a single fixed order and no independent test evaluation. Use it to validate serialization and show the overhead outside the fit timer. Its elapsed times do not enter the four-seed estimates.

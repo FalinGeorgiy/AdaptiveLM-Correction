@@ -32,6 +32,23 @@ def rebuild():
             raise ValueError(f"Checksum mismatch for {name}")
     subprocess.run([sys.executable, "research.py", "--check"], cwd=ROOT, check=True)
     commands = {
+        "contexts/horizon/runs.csv": ["horizon_export.py", "contexts/horizon"],
+        "contexts/horizon/checkpoint.md": [
+            "horizon_export.py",
+            "contexts/horizon",
+            "--checkpoint",
+        ],
+        "contexts/horizon/recipes.md": [
+            "horizon_report.py",
+            "contexts/horizon",
+            "--recipes",
+        ],
+        "contexts/horizon/recipes.svg": [
+            "horizon_report.py",
+            "contexts/horizon",
+            "--recipes",
+            "--svg",
+        ],
         "contexts/horizon/extended.md": [
             "horizon_report.py",
             "contexts/horizon",
