@@ -96,7 +96,7 @@ def run(arrays, files, out, seed, arms, public):
         arms,
         flush=True,
     )
-    if len(arms) > 1:
+    if len(arms) > 1 or arms == ("four",):
         for arm in arms:
             fit(
                 arrays["train"],
@@ -123,7 +123,7 @@ if __name__ == "__main__":
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--data", type=Path)
     p.add_argument("--download", action="store_true")
-    p.add_argument("--arm", choices=("full", "grow", "both"), default="both")
+    p.add_argument("--arm", choices=("full", "grow", "four", "both"), default="both")
     p.add_argument("--seed", type=int, default=SEED)
     for k in ("train", "valid", "test"):
         p.add_argument("--" + k, nargs="+", type=Path)

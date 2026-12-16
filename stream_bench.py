@@ -107,7 +107,11 @@ def update(m, opt, scaler, rows, depth, step, total=plan.STEPS):
 
 
 def fit(train, valid, seed, arm, warmup=False, *, total=plan.STEPS):
-    if arm not in ("full", "grow") or total <= 128 or len(train) != total * plan.BATCH:
+    if (
+        arm not in ("full", "grow", "four")
+        or total <= 128
+        or len(train) != total * plan.BATCH
+    ):
         raise ValueError("Unexpected arm or window count")
     gc.collect()
     torch.cuda.empty_cache()
@@ -159,6 +163,8 @@ def fit(train, valid, seed, arm, warmup=False, *, total=plan.STEPS):
     switch = (
         (2 if warmup else total * plan.SWITCH // plan.STEPS) if arm == "grow" else 0
     )
+    if arm == "four":
+        switch = steps
     for i in range(steps):
         if i and i == switch:
             handoff = neutral(m, probe)
@@ -171,10 +177,21 @@ def fit(train, valid, seed, arm, warmup=False, *, total=plan.STEPS):
     elapsed = clock() - start
     allocated = torch.cuda.max_memory_allocated()
     reserved = torch.cuda.max_memory_reserved()
-    states = [int(opt.state[p]["step"].item()) for p in m.parameters()]
+    states = [
+        int(opt.state[p]["step"].item()) if p in opt.state else 0
+        for p in m.parameters()
+    ]
     if min(states) != steps - switch or max(states) != steps:
         raise ValueError("Unexpected optimizer steps")
-    if min(b.down.weight.abs().max().item() for b in m.blocks[plan.INITIAL :]) <= 0:
+    if arm == "four":
+        if any(
+            param in opt.state
+            for block in m.blocks[plan.INITIAL :]
+            for param in block.parameters()
+        ):
+            raise ValueError("An inactive block was updated")
+        neutral(m, probe)
+    elif min(b.down.weight.abs().max().item() for b in m.blocks[plan.INITIAL :]) <= 0:
         raise ValueError("A delayed layer failed to learn")
     return m, dict(
         seed=seed,
