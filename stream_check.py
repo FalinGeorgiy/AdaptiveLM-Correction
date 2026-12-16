@@ -50,7 +50,7 @@ def verify(root, data, download=False, history=False):
 
 def verify_larger(root, data, download=False, history=False):
     from depth_data import larger
-    from depth_report import load
+    from depth_report import control, load
 
     meta, full, grow = load(root)
     arrays, files = larger(data, download)
@@ -78,6 +78,22 @@ def verify_larger(root, data, download=False, history=False):
                 != value
             ):
                 raise ValueError(f"Different source {name}")
+    if (root / "four").exists():
+        control(root, meta, grow)
+        other = json.loads((root / "four/manifest.json").read_bytes())
+        if history:
+            for name, value in other["sources"].items():
+                rev = "1e35ee169d4302116bdcc4748fc43b213c1a4213"
+                if (
+                    sha(
+                        subprocess.check_output(
+                            ["git", "show", rev + ":" + name], cwd=Path(__file__).parent
+                        )
+                    )
+                    != value
+                ):
+                    raise ValueError(f"Different control source {name}")
+        print("Verified the supplemental four-block control")
     print("Verified 34,304 additional windows and the 4,096-step pair")
 
 

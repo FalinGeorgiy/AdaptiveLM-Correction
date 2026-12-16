@@ -6,7 +6,7 @@
 
 **Can a 114M Transformer learn faster by training only four layers at first?** AdaptiveLM-Correction studies training schedules for byte prediction on C and C++ source code. The latest PyTorch experiment holds every initial weight fixed within a pair. Earlier MLX studies explore statistical initialization and width expansion. All training runs start from scratch.
 
-[Run on your files](BENCHMARKS.md#train-on-local-files) · [2,048-step results](contexts/stream/README.md) · [Reproduce the studies](BENCHMARKS.md) · [Earlier research audit](audit/README.md)
+[Run on your files](BENCHMARKS.md#train-on-local-files) · [2,048-step results](contexts/stream/README.md) · [4,096 steps and four-block control](contexts/depth/README.md) · [Reproduce the studies](BENCHMARKS.md) · [Earlier research audit](audit/README.md)
 
 ## 2,048 updates with identical starting weights
 
@@ -31,6 +31,34 @@ Both networks have 16 blocks and 113,849,856 parameters from the start. In **bot
 These estimates cover four seeds on a single sample and GPU. Every run had its best recorded validation BPB at the final step. Convergence, gains relative to an independently tuned conventional initialization, large-corpus scaling and program correctness remain untested. The PyTorch runs use a common random start with identity blocks. The eight-byte initializers below are separate experiments.
 
 [Open the GPU notebook](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/depth.ipynb) · [Read intervals and checks](contexts/stream/README.md) · [Download the run ledger](contexts/stream/runs.csv) · [Inspect the raw logs](contexts/stream/runs/)
+
+## 4,096 updates on new projects, including checkpoint I/O
+
+On curl and Abseil, both models saw 4,194,304 targets in one shuffled pass. The growth run used four blocks for 3,072 updates and all 16 for 1,024. The saved 113.85M state dicts had the same shape. Both passed weight fingerprint and validation checks after reloading.
+
+| One new seed on a T4 | All layers from step 1 | Delayed depth |
+|---|---:|---:|
+| Training and validation | 396.81 s | 198.67 s |
+| Including writing, reloading and rescoring | 413.47 s | **214.85 s** |
+| Held-out BPB ↓ | 1.94515 | **1.84415** |
+| Held-out accuracy ↑ | 64.18% | **66.17%** |
+
+**1.92× through reload** in this one pair, with growth first. Download, common corpus preparation, warm-up and final test scoring are outside this timer. No seed interval is available. See [the full measurements](contexts/depth/README.md) and [the separate protocol](depth_protocol.md).
+
+**Did the extra 12 blocks earn their cost?** At this budget the [four-block control](contexts/depth/README.md) finished in **146.82 s** through reload with **1.83395 test BPB and 66.30% accuracy**. It trained 28.83M active parameters and kept the other blocks as identities. It had lower validation BPB than delayed depth at each of the eight checks after the switch. This exploratory run came last, with one seed. The evidence supports spending fewer updates at full depth. It leaves open whether enabling more blocks eventually helps.
+
+## Try delayed depth on your files
+
+Use a CUDA installation of PyTorch and NumPy. Prepare distinct training, validation and test files. The example runs the growth schedule once. Use `--arm both` in a fresh directory for a local comparison with the same initialization.
+
+```sh
+python depth_train.py --arm grow --seed 1234 \
+  --train corpus/train/*.c corpus/train/*.cc \
+  --valid corpus/validation/*.cc \
+  --test corpus/test/*.cc --out reproduction/my-model
+```
+
+This saves `grow.pt` and verifies it after reloading. The [training guide](BENCHMARKS.md#train-on-local-files) covers input limits, evaluation, and loading weights. The simplest way to reproduce the public runs is [the depth notebook](depth.ipynb). For a longer study, compare all three schedules with a separately tuned full-depth baseline and a stopping rule fixed on validation data.
 
 ## Earlier MLX experiments with width expansion
 

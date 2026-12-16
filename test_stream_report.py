@@ -15,7 +15,7 @@ from stream_report import N, analyze, first, load, pass_rule, validate, work
 
 
 def fixture(seed, arm, total=2048):
-    n = 0 if arm == "full" else 3 * total // 4
+    n = {"full": 0, "grow": 3 * total // 4, "four": total}[arm]
 
     def score(i):
         return dict(bpb=4 - i / total * (1.6 if n else 1.5), accuracy=0.5, tokens=65536)
@@ -33,7 +33,7 @@ def fixture(seed, arm, total=2048):
         short_steps=n,
         optimizer_steps=[total - n, total],
         initial_gap=0,
-        transfer_gap=0 if n else None,
+        transfer_gap=0 if arm == "grow" else None,
         setup_s=1,
         validation_s=2,
         peak_bytes=10,
@@ -105,3 +105,37 @@ class ReportTests(unittest.TestCase):
         check(z, "grow")
         z["reloaded_validation"]["accuracy"] = 0.3
         self.assertRaises(ValueError, check, z, "grow")
+
+    def test_control_remains_separate_from_main_pair(self):
+        from depth_report import control, passed
+
+        full = fixture(927181, "full", 4096)
+        grow = fixture(927181, "grow", 4096)
+        four = fixture(927181, "four", 4096)
+        with tempfile.TemporaryDirectory() as d:
+            root = Path(d)
+            folder = root / "four"
+            (folder / "runs").mkdir(parents=True)
+            meta = dict(
+                data="same",
+                windows={},
+                files={},
+                public=True,
+                torch="cpu",
+                hardware="cpu",
+                seed=927181,
+                numpy="",
+                cuda="",
+            )
+            (folder / "manifest.json").write_text(
+                json.dumps(dict(meta, order=["four"]))
+            )
+            path = folder / "runs" / "927181-four.json"
+            path.write_text(json.dumps(four))
+            self.assertEqual(control(root, meta, grow)["short_steps"], 4096)
+            path.write_text(json.dumps(dict(four, optimizer_steps=[1024, 4096])))
+            self.assertRaises(ValueError, control, root, meta, grow)
+            self.assertTrue(passed(full, grow))
+            self.assertFalse(
+                passed(full, dict(grow, through_reload_s=full["through_reload_s"]))
+            )

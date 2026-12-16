@@ -1,0 +1,58 @@
+{
+  "hardware": "Tesla T4",
+  "python": "3.13.18",
+  "torch": "2.14.1+cu130",
+  "cuda": "13.0",
+  "numpy": "2.4.6",
+  "seed": 927181,
+  "order": [
+    "grow",
+    "full"
+  ],
+  "public": true,
+  "files": {
+    "curl/curl/train": {
+      "count": 143,
+      "names_sha256": "bc8b0afab81cf996e28eaedb301b1634a813e5ad947492c448d7b1a84e8f4e8b"
+    },
+    "curl/curl/valid": {
+      "count": 13,
+      "names_sha256": "508c3352a49e162a2d1121d0fa1714ec6aef338a65f96b9eb7ae39c615a1988d"
+    },
+    "curl/curl/test": {
+      "count": 14,
+      "names_sha256": "9b100dd4c6c8bcc5240da9f7742e4988595c203373b34a5d7e2300c35b501e7e"
+    },
+    "abseil/abseil-cpp/train": {
+      "count": 374,
+      "names_sha256": "5e5bb9b3911c8aa3b436f84259ae3c52b508cdf73e1e95840f27ec3478159190"
+    },
+    "abseil/abseil-cpp/valid": {
+      "count": 36,
+      "names_sha256": "824b3170f8db3c186a203075274e6fdb0eeeb964260c4577efaac72d5690d145"
+    },
+    "abseil/abseil-cpp/test": {
+      "count": 32,
+      "names_sha256": "155f174f6938a3c7a9575ceb10e6d981c46a0f2031b36a255eecb21f82cc3fbc"
+    }
+  },
+  "windows": {
+    "train": 32768,
+    "valid": 512,
+    "test": 1024
+  },
+  "data": {
+    "train": "d6c3f581b14e46567d7042c158d38d9eec390ffa73f7e04b3beece6ec99cd9c7",
+    "valid": "81e7b2c2d0d0f05c8ed9986e088a989c793b8c18151386de8d0bb02d6da23bd8",
+    "test": "84a85fc6f9074570d284ca03b35ae0cc347f6b32a16e573744dd21ad6ad7dc52"
+  },
+  "sources": {
+    "stream_data.py": "7f26838cead17a2851c522b2ea537e0d90ab3790ba549e4610932738b9837531",
+    "stream_model.py": "a831432a51af03b4fc5bc03e48995f5d9a931e1c210689ec1f8ee972318583b0",
+    "stream_plan.py": "d30edcb263709a51863aa4fa7d2aff598d278691f90b4a1a54c663e375853e8f",
+    "stream_bench.py": "5a524d87b89d660b68c7a14ee5e177db6cb0a8f029bdcbadb229b4ddb611770f",
+    "depth_data.py": "5e8d4faa0c325ab29e3461dc753b3c426326fade7e51525554ab9fd7ae27f862",
+    "depth_train.py": "87993939a65fc050831f6f52efacfc8713a6a4626b7336b782058bb11be637ed",
+    "depth_protocol.md": "5c445eeac6bd0b458602cd0d7d9f36383b6bc76ba355244c4318fc419ad4b65b"
+  }
+}

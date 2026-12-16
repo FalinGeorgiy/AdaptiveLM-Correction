@@ -14,7 +14,7 @@ SWITCH = 3072
 
 
 def check(r, arm):
-    n = SWITCH if arm == "grow" else 0
+    n = {"grow": SWITCH, "full": 0, "four": TOTAL}[arm]
     require(r["arm"] == arm and r["seed"] == SEED, "Wrong arm or seed")
     require(
         (r["steps"], r["parameters"], r["short_steps"]) == (TOTAL, N, n),
@@ -27,7 +27,7 @@ def check(r, arm):
         "Incomplete training",
     )
     require(
-        r["initial_gap"] == 0 and r["transfer_gap"] == (0 if n else None),
+        r["initial_gap"] == 0 and r["transfer_gap"] == (0 if arm == "grow" else None),
         "Broken identity",
     )
     require(
@@ -84,6 +84,67 @@ def load(root):
         "Mismatched initialization or data",
     )
     return meta, a, b
+
+
+def control(root, meta, grow):
+    d = root / "four"
+    other = json.loads((d / "manifest.json").read_bytes())
+    require(
+        other["order"] == ["four"]
+        and all(
+            meta[k] == other[k]
+            for k in (
+                "data",
+                "windows",
+                "files",
+                "public",
+                "torch",
+                "hardware",
+                "seed",
+                "numpy",
+                "cuda",
+            )
+        ),
+        "Different control inputs",
+    )
+    r = json.loads((d / "runs" / f"{SEED}-four.json").read_bytes())
+    check(r, "four")
+    require(
+        all(grow[k] == r[k] for k in ("order", "initial"))
+        and all(grow["curve"][0][k] == r["curve"][0][k] for k in ("bpb", "accuracy")),
+        "Mismatched control state",
+    )
+    return r
+
+
+def show_control(four, grow):
+    grid = SWITCH // 128
+    start = grow["curve"][grid]["bpb"] - four["curve"][grid]["bpb"]
+    diff = grow["test"]["bpb"] - four["test"]["bpb"]
+    gain = 100 * (grow["test"]["accuracy"] - four["test"]["accuracy"])
+    after = list(zip(grow["curve"][grid + 1 :], four["curve"][grid + 1 :], strict=True))
+    lower = sum(f["bpb"] < g["bpb"] for g, f in after)
+    print("\n## Did activating the additional blocks help?\n")
+    print(
+        "A separate exploratory control trained four blocks throughout on the same initial state and batch sequence. It ran last. All 16 blocks stayed resident and participated in validation and the checkpoint. The last 12 remained exact identities, so only 28,832,256 parameters were active during training. A packaged four-block network would have different storage and inference costs.\n"
+    )
+    print(
+        "| Schedule | Validation BPB at step 3,072 | Final validation BPB | Test BPB | Test accuracy | Fit s | Through reload s |"
+    )
+    print("|---|---:|---:|---:|---:|---:|---:|")
+    for x in (four, grow):
+        print(
+            f"| {x['arm']} | {x['curve'][grid]['bpb']:.5f} | {x['curve'][-1]['bpb']:.5f} | {x['test']['bpb']:.5f} | {x['test']['accuracy']:.3%} | {x['elapsed_s']:.2f} | {x['through_reload_s']:.2f} |"
+        )
+    print(
+        f"\nThe validation BPB gap (growth minus four) immediately before activation was {start:+.6f}. "
+        "Matching weights and input order did not guarantee identical training trajectories. "
+        f"At update {after[0][0]['step']:,}, the first check after activation, growth scored {after[0][0]['bpb']:.5f} BPB and four scored {after[0][1]['bpb']:.5f}. "
+        f"Four had lower validation BPB at {lower} of {len(after)} checks after activation. These are repeated observations from the same runs.\n"
+    )
+    print(
+        f"Growth minus four active blocks at the end gave {diff:+.5f} test BPB and {gain:+.3f} test accuracy percentage points, at an additional {grow['through_reload_s'] - four['through_reload_s']:.2f} seconds through reload. One run per schedule cannot separate the effect of activation from run variability or estimate a seed interval. The control is excluded from the primary rule. [Raw supplemental record](four/runs/927181-four.json)."
+    )
 
 
 def passed(a, b):
@@ -150,4 +211,8 @@ def render(meta, a, b):
 if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("root", type=Path)
-    render(*load(p.parse_args().root))
+    root = p.parse_args().root
+    meta, full, grow = load(root)
+    render(meta, full, grow)
+    if (root / "four").exists():
+        show_control(control(root, meta, grow), grow)
