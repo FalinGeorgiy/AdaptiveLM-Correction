@@ -46,7 +46,10 @@ class GrowthTests(unittest.TestCase):
         rows = np.random.default_rng(38).integers(0, 8, (10, 129), dtype=np.uint8)
 
         def run(valid):
-            return fit(rows[:8], valid, "grow-auto", 789, cfg)[1]
+            # Compare exact hashes on a single CPU stream. Parallel GPU
+            # reductions can differ in their final bits across identical fits.
+            with mx.stream(mx.cpu):
+                return fit(rows[:8], valid, "grow-auto", 789, cfg)[1]
 
         a, b = run(rows[8:9]), run(rows[9:])
         self.assertEqual(a["final"], b["final"])

@@ -25,12 +25,10 @@ def save(p, doc):
     temp.replace(p)
 
 
-def rate(step):
+def rate(step, total=plan.STEPS):
     if step <= 128:
         return plan.PEAK * step / 128
-    return plan.PEAK * (
-        0.55 + 0.45 * math.cos(math.pi * (step - 128) / (plan.STEPS - 128))
-    )
+    return plan.PEAK * (0.55 + 0.45 * math.cos(math.pi * (step - 128) / (total - 128)))
 
 
 def fingerprint(model):
@@ -86,9 +84,9 @@ def neutral(m, x):
     return gap
 
 
-def update(m, opt, scaler, rows, depth, step):
+def update(m, opt, scaler, rows, depth, step, total=plan.STEPS):
     for group in opt.param_groups:
-        group["lr"] = rate(step)
+        group["lr"] = rate(step, total)
     for retry in range(10):
         opt.zero_grad(set_to_none=True)
         with torch.autocast("cuda", dtype=torch.float16):
@@ -108,8 +106,8 @@ def update(m, opt, scaler, rows, depth, step):
     raise FloatingPointError("Repeated gradient overflow")
 
 
-def fit(train, valid, seed, arm, warmup=False):
-    if arm not in ("full", "grow") or len(train) != plan.STEPS * plan.BATCH:
+def fit(train, valid, seed, arm, warmup=False, *, total=plan.STEPS):
+    if arm not in ("full", "grow") or total <= 128 or len(train) != total * plan.BATCH:
         raise ValueError("Unexpected arm or window count")
     gc.collect()
     torch.cuda.empty_cache()
@@ -157,13 +155,15 @@ def fit(train, valid, seed, arm, warmup=False):
             )
 
     measure(0)
-    steps = 4 if warmup else plan.STEPS
-    switch = (2 if warmup else plan.SWITCH) if arm == "grow" else 0
+    steps = 4 if warmup else total
+    switch = (
+        (2 if warmup else total * plan.SWITCH // plan.STEPS) if arm == "grow" else 0
+    )
     for i in range(steps):
         if i and i == switch:
             handoff = neutral(m, probe)
         depth = plan.INITIAL if i < switch else plan.DEPTH
-        loss, retry = update(m, opt, scaler, batches[i], depth, i + 1)
+        loss, retry = update(m, opt, scaler, batches[i], depth, i + 1, total)
         overflows += retry
         losses.append(loss)
         if (i + 1) % plan.EVERY == 0 or i + 1 == steps:

@@ -1,0 +1,151 @@
+"""Small CPU functions and integration tests for the CUDA study."""
+
+import unittest
+from unittest.mock import patch
+
+import numpy as np
+
+import stream_plan as plan
+from stream_data import stream
+
+try:
+    import torch
+except ImportError:
+    torch = None
+
+
+class SamplerTests(unittest.TestCase):
+    def test_file_boundaries_balanced_sets_and_deduplication(self):
+        def files(root, source, download):
+            # One shared row per file plus random rows. Row offsets remain
+            # fixed, including after a duplicate is skipped.
+            for j in range(120):
+                seed = 1000 * int(source) + j
+                b = np.random.default_rng(seed).bytes(129 * 130 + 12)
+                yield f"{source}/file{j}.cc", bytes(129) + b
+
+        with (
+            patch("stream_data.SOURCES", "0123"),
+            patch("stream_data.archive_files", files),
+        ):
+            a, x = stream(None)
+            b, y = stream(None)
+        self.assertEqual(x, y)
+        self.assertEqual([len(v) for v in a.values()], [16384, 512, 1024, 1024])
+        self.assertEqual(
+            len(set(map(bytes, np.vstack(list(a.values()))))), sum(map(len, a.values()))
+        )
+        for k, rows in a.items():
+            np.testing.assert_array_equal(rows, b[k])
+        self.assertEqual(plan.BATCH * plan.STEPS, len(a["train"]))
+
+    def test_orders(self):
+        self.assertEqual(
+            [x[0] for x in plan.ORDERS.values()], ["full", "grow", "grow", "full"]
+        )
+        self.assertEqual(plan.STEPS - plan.SWITCH, 512)
+        self.assertEqual(len(plan.ORDERS), 4)
+
+
+@unittest.skipIf(torch is None, "Install PyTorch for the depth-growth model checks")
+class TorchTests(unittest.TestCase):
+    def test_causal_predictions_and_exact_identity(self):
+        from research import params
+        from stream_bench import fingerprint
+        from stream_model import StreamLM
+
+        torch.manual_seed(77)
+        model = StreamLM(32, 5, 2)
+        torch.manual_seed(77)
+        clone = StreamLM(32, 5, 2)
+        self.assertEqual(fingerprint(model), fingerprint(clone))
+        self.assertEqual(sum(p.numel() for p in model.parameters()), params(32, 5))
+        x = torch.randint(256, (4, 24))
+        y = x.clone()
+        y[:, 11:] = 17
+        with torch.no_grad():
+            self.assertTrue(torch.equal(model(x), clone(x, 2)))
+            self.assertTrue(torch.equal(model(x)[:, :11], model(y)[:, :11]))
+
+    def test_skip_preserves_state_and_new_blocks_learn(self):
+        from stream_bench import rate
+        from stream_model import StreamLM
+
+        self.assertAlmostEqual(rate(128), 0.0003)
+        self.assertAlmostEqual(rate(2048), 0.00003)
+        torch.manual_seed(9)
+        m = StreamLM(32, 5, 2)
+        opt = torch.optim.AdamW(m.parameters(), lr=0.0003)
+        x = torch.randint(256, (2, 17))
+        for depth in (2, 2, 5):
+            opt.zero_grad(set_to_none=True)
+            z = m(x[:, :-1], depth)
+            torch.nn.functional.cross_entropy(
+                z.flatten(0, 1), x[:, 1:].reshape(-1)
+            ).backward()
+            opt.step()
+            if depth == 2:
+                self.assertTrue(torch.equal(m(x), m(x, 2)))
+                self.assertIsNone(m.blocks[2].down.weight.grad)
+                self.assertNotIn(m.blocks[2].down.weight, opt.state)
+        self.assertEqual(opt.state[m.blocks[0].down.weight]["step"], 3)
+        for block in m.blocks[2:]:
+            self.assertEqual(opt.state[block.down.weight]["step"], 1)
+            self.assertGreater(block.down.weight.abs().max().item(), 0)
+        self.assertFalse(torch.equal(m(x), m(x, 2)))
+
+    def test_full_parameters_and_order(self):
+        from stream_bench import batch_order
+        from stream_model import StreamLM
+
+        with torch.device("meta"):
+            model = StreamLM()
+        self.assertEqual(sum(p.numel() for p in model.parameters()), 113849856)
+        order = batch_order(plan.SEEDS[0], 16384)
+        np.testing.assert_array_equal(np.sort(order), np.arange(16384))
+        self.assertFalse(np.array_equal(order, batch_order(plan.SEEDS[1], 16384)))
+
+
+class LocalTests(unittest.TestCase):
+    def test_isolated_whole_batch_local_input(self):
+        import tempfile
+        from pathlib import Path
+
+        from depth_data import local_rows
+
+        with tempfile.TemporaryDirectory() as root:
+            files = {}
+            for i, k in enumerate(("train", "valid", "test")):
+                path = Path(root) / (k + ".cc")
+                path.write_bytes(
+                    bytes(129)
+                    + np.random.default_rng(i).bytes(129 * (1040 if i == 0 else 4) + 17)
+                )
+                files[k] = [path]
+            sets = local_rows(files)
+            self.assertEqual(list(map(len, sets.values())), [1040, 4, 4])
+            with self.assertRaises(ValueError):
+                local_rows(dict(files, test=files["valid"]))
+            with self.assertRaises(ValueError):
+                local_rows(dict(files, train=files["test"]))
+
+    @unittest.skipIf(torch is None, "Install PyTorch for the checkpoint loader")
+    def test_restore_guard_and_long_rate(self):
+        import tempfile
+        from pathlib import Path
+
+        from depth_train import restore
+        from stream_bench import fingerprint, rate
+        from stream_model import StreamLM
+
+        with tempfile.TemporaryDirectory() as root:
+            path = Path(root) / "model.pt"
+            m = StreamLM(32, 5, 2)
+            torch.save(m.state_dict(), path)
+            with patch("depth_train.StreamLM", lambda: StreamLM(32, 5, 2)):
+                loaded = restore(path, fingerprint(m))
+                self.assertEqual(fingerprint(m), fingerprint(loaded))
+                with self.assertRaises(ValueError):
+                    restore(path, "wrong")
+        self.assertAlmostEqual(rate(4096, 4096), 0.00003)
+        self.assertAlmostEqual(rate(128, 4096), 0.0003)

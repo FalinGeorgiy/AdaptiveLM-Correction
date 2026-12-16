@@ -1,0 +1,8 @@
+# Independent 4,096-step checkpoint check
+
+Fix this follow-up after the first pair of [the 2,048-step experiment](stream_protocol.md) showed lower validation loss with delayed depth. The hypothesis is that both lower end-to-end time and quality will persist on a new sample and a longer schedule.
+
+- Use 16,384 unique 129-byte rows per language from curl C and Abseil C++. Select 256 validation rows and 512 test rows per language. Exclude exact windows from the smaller study, including transfer. Use the same deterministic file partitioning as before. No weight reuse.
+- Process one permutation of 32,768 rows (4,194,304 targets), batch 8, 4,096 updates. Compare growth first with full depth second on one fresh seed, 927181. Same full-size random state including 12 neutral blocks, same optimizer, 128-step warmup, stretch the cosine tail to the longer schedule. Enable the remaining blocks after update 3,072. Validate all 16 blocks at step zero and every 128 updates. Track first hits at 2.50 validation BPB.
+- Include training, the final fingerprint, writing the state dict, loading into a new network in the same process, rechecking all weights and rescoring validation in the end-to-end timer. Also report the original fit timer separately. Warm-up, common data preparation, test scoring after reload and JSON export are outside both timers. Saved weights are for inference. AdamW state is not persisted.
+- A win requires lower elapsed time through reload, no higher final validation or test BPB and no lower test accuracy. Report every failure. One pair in fixed order is a directional check. Do not pool it with the four-seed estimates or infer a population effect. No claim about training to convergence.

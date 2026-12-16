@@ -76,10 +76,14 @@ def archive_files(root, source, download):
 
 def stream(root, download=False):
     sizes = {"train": 8192, "valid": 256, "test": 512, "transfer": 512}
+    return collect(root, download, SOURCES, sizes)
+
+
+def collect(root, download, sources, sizes, exclude=()):
     output = {k: [] for k in sizes}
-    seen = set()
+    seen = set(exclude)
     files = {}
-    for i, source in enumerate(SOURCES):
+    for i, source in enumerate(sources):
         pools = {k: [] for k in sizes}
         for name, data in archive_files(root, source, download):
             slot = int(sha(name.encode())[:8], 16) % 10
