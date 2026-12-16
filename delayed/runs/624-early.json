@@ -1,0 +1,307 @@
+{
+  "seed": 624,
+  "method": "early",
+  "init": "24d78c299927992e2f26bc464a0a02544210d1b63e534e8418c311233d1f1d4c",
+  "final": "e16f36287791a2002512df640f89690d6739ec370788e353abea0c7b7e4bf3b6",
+  "steps": 96,
+  "elapsed_s": 19.55865766700299,
+  "peak_mlx_bytes": 825221624,
+  "parameters": 1268736,
+  "prefix_parameters": 840192,
+  "epochs": [
+    {
+      "epoch": 1,
+      "elapsed_s": 1.648185875004856,
+      "train_nll": 4.621997058391571,
+      "valid": {
+        "bpb": 5.686806194619071,
+        "accuracy": 0.17431640625,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": null,
+      "cache_bytes": 0,
+      "history_bytes": 0,
+      "oldest_age": null
+    },
+    {
+      "epoch": 2,
+      "elapsed_s": 3.567592749997857,
+      "train_nll": 3.592825412750244,
+      "valid": {
+        "bpb": 4.869168912954419,
+        "accuracy": 0.22395833333333334,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": null,
+      "cache_bytes": 0,
+      "history_bytes": 0,
+      "oldest_age": null
+    },
+    {
+      "epoch": 3,
+      "elapsed_s": 5.673168667010032,
+      "train_nll": 3.1248251497745514,
+      "valid": {
+        "bpb": 4.524812522680739,
+        "accuracy": 0.2611490885416667,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": null,
+      "cache_bytes": 16777216,
+      "history_bytes": 753664,
+      "oldest_age": 0
+    },
+    {
+      "epoch": 4,
+      "elapsed_s": 7.329850082998746,
+      "train_nll": 2.883271634578705,
+      "valid": {
+        "bpb": 4.381732129570929,
+        "accuracy": 0.267578125,
+        "tokens": 12288
+      },
+      "fresh_fraction": 0.5,
+      "measured": {
+        "weights": {
+          "embed": 0.0494455061852932,
+          "0": 0.09498947858810425,
+          "1": 0.07893788069486618,
+          "2": 0.07824428379535675,
+          "3": 0.074251689016819
+        },
+        "activation": 0.4887593686580658
+      },
+      "cache_bytes": 16777216,
+      "history_bytes": 1507328,
+      "oldest_age": 1
+    },
+    {
+      "epoch": 5,
+      "elapsed_s": 8.808938792004483,
+      "train_nll": 2.7451859414577484,
+      "valid": {
+        "bpb": 4.271984611265643,
+        "accuracy": 0.2752278645833333,
+        "tokens": 12288
+      },
+      "fresh_fraction": 0.5,
+      "measured": {
+        "weights": {
+          "embed": 0.0859743282198906,
+          "0": 0.15326477587223053,
+          "1": 0.1238534078001976,
+          "2": 0.12252793461084366,
+          "3": 0.11798024922609329
+        },
+        "activation": 0.5821417570114136
+      },
+      "cache_bytes": 16777216,
+      "history_bytes": 1884160,
+      "oldest_age": 2
+    },
+    {
+      "epoch": 6,
+      "elapsed_s": 10.499923000010313,
+      "train_nll": 2.5911119878292084,
+      "valid": {
+        "bpb": 4.227477908979461,
+        "accuracy": 0.2798665364583333,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": {
+        "weights": {
+          "embed": 0.11010342836380005,
+          "0": 0.1895911544561386,
+          "1": 0.15255489945411682,
+          "2": 0.1515723168849945,
+          "3": 0.14705772697925568
+        },
+        "activation": 0.8791255950927734
+      },
+      "cache_bytes": 16777216,
+      "history_bytes": 753664,
+      "oldest_age": 0
+    },
+    {
+      "epoch": 7,
+      "elapsed_s": 11.63361420801084,
+      "train_nll": 2.55019947886467,
+      "valid": {
+        "bpb": 4.178437858671635,
+        "accuracy": 0.2825520833333333,
+        "tokens": 12288
+      },
+      "fresh_fraction": 0.25,
+      "measured": {
+        "weights": {
+          "embed": 0.024821873754262924,
+          "0": 0.04175195097923279,
+          "1": 0.033258106559515,
+          "2": 0.033180784434080124,
+          "3": 0.03356977179646492
+        },
+        "activation": 0.2329469621181488
+      },
+      "cache_bytes": 16777216,
+      "history_bytes": 1507328,
+      "oldest_age": 1
+    },
+    {
+      "epoch": 8,
+      "elapsed_s": 13.117189958007657,
+      "train_nll": 2.5181413292884827,
+      "valid": {
+        "bpb": 4.199335699888176,
+        "accuracy": 0.280029296875,
+        "tokens": 12288
+      },
+      "fresh_fraction": 0.25,
+      "measured": {
+        "weights": {
+          "embed": 0.0407896526157856,
+          "0": 0.06735902279615402,
+          "1": 0.05292041599750519,
+          "2": 0.05296735465526581,
+          "3": 0.05321522429585457
+        },
+        "activation": 0.2072799652814865
+      },
+      "cache_bytes": 16777216,
+      "history_bytes": 2166784,
+      "oldest_age": 2
+    },
+    {
+      "epoch": 9,
+      "elapsed_s": 14.818639958000858,
+      "train_nll": 2.4185967445373535,
+      "valid": {
+        "bpb": 4.16941324105026,
+        "accuracy": 0.2874348958333333,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": {
+        "weights": {
+          "embed": 0.04922933876514435,
+          "0": 0.08105562627315521,
+          "1": 0.06340112537145615,
+          "2": 0.06361294537782669,
+          "3": 0.06338267028331757
+        },
+        "activation": 0.24832816421985626
+      },
+      "cache_bytes": 16777216,
+      "history_bytes": 753664,
+      "oldest_age": 0
+    },
+    {
+      "epoch": 10,
+      "elapsed_s": 16.016708249997464,
+      "train_nll": 2.4005409479141235,
+      "valid": {
+        "bpb": 4.170913388386186,
+        "accuracy": 0.287353515625,
+        "tokens": 12288
+      },
+      "fresh_fraction": 0.25,
+      "measured": {
+        "weights": {
+          "embed": 0.008909594267606735,
+          "0": 0.017119599506258965,
+          "1": 0.013810613192617893,
+          "2": 0.013945532031357288,
+          "3": 0.01368950866162777
+        },
+        "activation": 0.1407574564218521
+      },
+      "cache_bytes": 16777216,
+      "history_bytes": 1507328,
+      "oldest_age": 1
+    },
+    {
+      "epoch": 11,
+      "elapsed_s": 17.16634404200886,
+      "train_nll": 2.383641242980957,
+      "valid": {
+        "bpb": 4.1534929217149905,
+        "accuracy": 0.28857421875,
+        "tokens": 12288
+      },
+      "fresh_fraction": 0.25,
+      "measured": {
+        "weights": {
+          "embed": 0.014145813882350922,
+          "0": 0.026682933792471886,
+          "1": 0.020773565396666527,
+          "2": 0.021092742681503296,
+          "3": 0.02076762355864048
+        },
+        "activation": 0.1326356828212738
+      },
+      "cache_bytes": 16777216,
+      "history_bytes": 2166784,
+      "oldest_age": 2
+    },
+    {
+      "epoch": 12,
+      "elapsed_s": 19.557361500003026,
+      "train_nll": 2.340711772441864,
+      "valid": {
+        "bpb": 4.163332737101455,
+        "accuracy": 0.2910970052083333,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": {
+        "weights": {
+          "embed": 0.017287790775299072,
+          "0": 0.03232349455356598,
+          "1": 0.02486608549952507,
+          "2": 0.02541864849627018,
+          "3": 0.024833878502249718
+        },
+        "activation": 0.16193179786205292
+      },
+      "cache_bytes": 16777216,
+      "history_bytes": 753664,
+      "oldest_age": 0
+    }
+  ],
+  "audits": [],
+  "after_warm_changed": {
+    "prefix.token.": true,
+    "prefix.pos.": true,
+    "prefix.layers.0.": true,
+    "prefix.layers.1.": true,
+    "prefix.layers.2.": true,
+    "prefix.layers.3.": true,
+    "tail.layers.0.": true,
+    "tail.layers.1.": true,
+    "tail.ln.": true,
+    "tail.head.": true
+  },
+  "first_partial_changed": {
+    "prefix.token.": true,
+    "prefix.pos.": true,
+    "prefix.layers.0.": true,
+    "prefix.layers.1.": true,
+    "prefix.layers.2.": true,
+    "prefix.layers.3.": true,
+    "tail.layers.0.": true,
+    "tail.layers.1.": true,
+    "tail.ln.": true,
+    "tail.head.": true
+  },
+  "first_partial_epoch": 4,
+  "split": "b",
+  "warm": 3,
+  "test": {
+    "bpb": 3.932494498761902,
+    "accuracy": 0.3135986328125,
+    "tokens": 16384
+  }
+}

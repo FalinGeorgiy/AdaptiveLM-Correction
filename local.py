@@ -1,0 +1,121 @@
+"""Small-scale causal language-model experiments on independent files of bytes."""
+
+import argparse
+import json
+from dataclasses import asdict
+from pathlib import Path
+
+import mlx.core as mx
+import numpy as np
+
+from bench import save
+from model import LM, Config, evaluate
+from train import METHODS, digest, fit, flat
+
+
+def windows(files, context, exclude=None):
+    seen = set() if exclude is None else set(map(bytes, exclude))
+    rows = []
+    for f in files:
+        buf = f.read_bytes()
+        for i in range(0, len(buf) - context, context + 1):
+            v = buf[i : i + context + 1]
+            if v not in seen:
+                seen.add(v)
+                rows.append(v)
+    if not rows:
+        raise ValueError("No complete unique windows")
+    return np.frombuffer(b"".join(rows), dtype=np.uint8).reshape(len(rows), context + 1)
+
+
+def restore(config, path, expected):
+    m = LM(config)
+    w = mx.load(str(path))
+    if digest(w) != expected:
+        raise ValueError("Weight fingerprint mismatch")
+    m.load_weights(list(w.items()))
+    m.eval()
+    return m
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    sub = parser.add_subparsers(dest="action", required=True)
+    t = sub.add_parser("train")
+    for arg in ("train", "valid"):
+        t.add_argument("--" + arg, type=Path, required=True, nargs="+")
+    t.add_argument(
+        "--mode",
+        choices=METHODS,
+        default="full",
+    )
+    t.add_argument("--epochs", type=int, default=12)
+    t.add_argument(
+        "--warm", type=int, default=3, help="Full epochs before enabling the cache"
+    )
+    t.add_argument("--seed", type=int, default=611)
+    t.add_argument(
+        "--limit",
+        type=int,
+        help="Maximum training windows before rounding down to full batches",
+    )
+    t.add_argument("--out", type=Path, required=True)
+    t.add_argument(
+        "--mix", type=float, default=0.8, help="Backward transport fraction (0 to 1)"
+    )
+    t.add_argument(
+        "--shrink", type=float, default=4.0, help="Smoothing count for byte statistics"
+    )
+    e = sub.add_parser("evaluate")
+    e.add_argument("--model", type=Path, required=True)
+    e.add_argument("--test", type=Path, nargs="+", required=True)
+    args = parser.parse_args()
+    mx.set_cache_limit(256 * 1024**2)
+    if args.action == "train":
+        if not (0 <= args.mix <= 1 and np.isfinite(args.shrink) and args.shrink > 0):
+            parser.error("Invalid correction values")
+        if args.out.exists():
+            parser.error("Use a new output directory")
+        if {f.resolve() for f in args.train} & {f.resolve() for f in args.valid}:
+            parser.error("Keep validation separate")
+        if args.epochs < 4:
+            parser.error("Use at least four epochs")
+        if not 1 <= args.warm < args.epochs:
+            parser.error("Use 1 <= warm < epochs")
+        cfg = Config(epochs=args.epochs, warm=args.warm)
+        val = windows(args.valid, cfg.context)
+        x = windows(args.train, cfg.context, val)
+        size = min(len(x), args.limit if args.limit is not None else len(x))
+        size = (size // cfg.batch) * cfg.batch
+        if size < cfg.batch:
+            parser.error(f"Need at least {cfg.batch} distinct training windows")
+        x = x[np.random.default_rng(args.seed).permutation(len(x))[:size]]
+        method = args.mode
+        print(
+            f"Training windows {len(x)}, validation {len(val)}, method {method}",
+            flush=True,
+        )
+        model, r = fit(
+            x,
+            val,
+            method,
+            args.seed,
+            cfg,
+            verbose=True,
+            audit=False,
+            mix=args.mix,
+            shrink=args.shrink,
+        )
+        r.update(mix=args.mix, shrink=args.shrink)
+        args.out.mkdir(parents=True)
+        mx.save_safetensors(str(args.out / "model.safetensors"), flat(model))
+        save(args.out / "run.json", dict(config=asdict(cfg), stats=r))
+    else:
+        d = json.loads((args.model / "run.json").read_text())
+        cfg = Config(**d["config"])
+        m = restore(cfg, args.model / "model.safetensors", d["stats"]["final"])
+        print(json.dumps(evaluate(m, windows(args.test, cfg.context)), indent=2))
+
+
+if __name__ == "__main__":
+    main()

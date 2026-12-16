@@ -1,0 +1,42 @@
+{
+  "611-full": {
+    "max_bpb_delta": 0.0,
+    "hash": "915c87e1322a2647b1260f3329099831da8a8ece275f292693a7575503c4273b"
+  },
+  "611-adaptive": {
+    "max_bpb_delta": 0.0,
+    "hash": "abba5902c718f0e3e60c88b9dbd450302626277c37b39ff0716eb7a9b3f1e9c5"
+  },
+  "611-combined": {
+    "max_bpb_delta": 0.0,
+    "hash": "a62971f6c21f63c298972c4680fb3844a219d5cbbf827a7e25cf3f0b4531954c"
+  },
+  "611-short": {
+    "max_bpb_delta": 0.0,
+    "hash": "abc3bec3a1fa51793a387e1da92e71c2b8a6aa10ee22e708956c1f6c31fa4556"
+  },
+  "611-unscaled": {
+    "max_bpb_delta": 0.0,
+    "hash": "186cc7c828391b8e03ae2570e454d84a03fa501e5a0578ad6100920221fc4b18"
+  },
+  "621-unscaled": {
+    "max_bpb_delta": 0.0,
+    "hash": "d858c0850875fa4fe5544b31c71c6ced339cfcbe685473a3d2427869d1496037"
+  },
+  "621-short": {
+    "max_bpb_delta": 0.0,
+    "hash": "1727110c35c6f2be3fc16f89ae4a0caba3434d17c47e4c0950e173241c2af161"
+  },
+  "621-combined": {
+    "max_bpb_delta": 0.0,
+    "hash": "04d66921f65a0b449cdf239854c95db4f562dc80958cddd234f4dc8241c15fde"
+  },
+  "621-adaptive": {
+    "max_bpb_delta": 0.0,
+    "hash": "affac79b59d7528cee1a09a36c118ed33af533e1f7bf3b43d3c0eb51ef94ff18"
+  },
+  "621-full": {
+    "max_bpb_delta": 0.0,
+    "hash": "3af13331f37165f321624951f28daf27453274dce063b30af1317df07e9a3066"
+  }
+}

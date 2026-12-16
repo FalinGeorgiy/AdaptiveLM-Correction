@@ -1,0 +1,182 @@
+{
+  "seed": 621,
+  "method": "short",
+  "init": "4d43ebad4117cff0138507593cfc72a164491bf0231422710cbae150afb2f863",
+  "final": "1727110c35c6f2be3fc16f89ae4a0caba3434d17c47e4c0950e173241c2af161",
+  "steps": 80,
+  "elapsed_s": 7.757231249997858,
+  "peak_mlx_bytes": 792887604,
+  "parameters": 1268736,
+  "prefix_parameters": 840192,
+  "epochs": [
+    {
+      "epoch": 1,
+      "elapsed_s": 0.8145737080049003,
+      "train_nll": 4.678700089454651,
+      "valid": {
+        "bpb": 5.709218973679512,
+        "accuracy": 0.16438802083333334,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": null,
+      "cache_bytes": 0,
+      "history_bytes": 0,
+      "oldest_age": null
+    },
+    {
+      "epoch": 2,
+      "elapsed_s": 1.5741602079942822,
+      "train_nll": 3.6626552045345306,
+      "valid": {
+        "bpb": 5.009891423920901,
+        "accuracy": 0.2158203125,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": null,
+      "cache_bytes": 0,
+      "history_bytes": 0,
+      "oldest_age": null
+    },
+    {
+      "epoch": 3,
+      "elapsed_s": 2.3239898750034627,
+      "train_nll": 3.2345164120197296,
+      "valid": {
+        "bpb": 4.594178170598136,
+        "accuracy": 0.2583821614583333,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": null,
+      "cache_bytes": 0,
+      "history_bytes": 0,
+      "oldest_age": null
+    },
+    {
+      "epoch": 4,
+      "elapsed_s": 3.1126255830022274,
+      "train_nll": 2.924800843000412,
+      "valid": {
+        "bpb": 4.394389250088728,
+        "accuracy": 0.2763671875,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": null,
+      "cache_bytes": 0,
+      "history_bytes": 0,
+      "oldest_age": null
+    },
+    {
+      "epoch": 5,
+      "elapsed_s": 3.9067117079976015,
+      "train_nll": 2.727682501077652,
+      "valid": {
+        "bpb": 4.282212534167555,
+        "accuracy": 0.2808430989583333,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": null,
+      "cache_bytes": 0,
+      "history_bytes": 0,
+      "oldest_age": null
+    },
+    {
+      "epoch": 6,
+      "elapsed_s": 4.66815533299814,
+      "train_nll": 2.605066180229187,
+      "valid": {
+        "bpb": 4.23653141968618,
+        "accuracy": 0.285400390625,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": null,
+      "cache_bytes": 0,
+      "history_bytes": 0,
+      "oldest_age": null
+    },
+    {
+      "epoch": 7,
+      "elapsed_s": 5.424384458005079,
+      "train_nll": 2.5185945630073547,
+      "valid": {
+        "bpb": 4.191896991617957,
+        "accuracy": 0.2884114583333333,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": null,
+      "cache_bytes": 0,
+      "history_bytes": 0,
+      "oldest_age": null
+    },
+    {
+      "epoch": 8,
+      "elapsed_s": 6.219134041995858,
+      "train_nll": 2.456004351377487,
+      "valid": {
+        "bpb": 4.177433594645697,
+        "accuracy": 0.289306640625,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": null,
+      "cache_bytes": 0,
+      "history_bytes": 0,
+      "oldest_age": null
+    },
+    {
+      "epoch": 9,
+      "elapsed_s": 7.003054250002606,
+      "train_nll": 2.4119163751602173,
+      "valid": {
+        "bpb": 4.168224153002194,
+        "accuracy": 0.2908528645833333,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": null,
+      "cache_bytes": 0,
+      "history_bytes": 0,
+      "oldest_age": null
+    },
+    {
+      "epoch": 10,
+      "elapsed_s": 7.7570913749950705,
+      "train_nll": 2.3840294182300568,
+      "valid": {
+        "bpb": 4.163267269039027,
+        "accuracy": 0.2936197916666667,
+        "tokens": 12288
+      },
+      "fresh_fraction": 1.0,
+      "measured": null,
+      "cache_bytes": 0,
+      "history_bytes": 0,
+      "oldest_age": null
+    }
+  ],
+  "audits": [],
+  "after_warm_changed": {
+    "prefix.token.": true,
+    "prefix.pos.": true,
+    "prefix.layers.0.": true,
+    "prefix.layers.1.": true,
+    "prefix.layers.2.": true,
+    "prefix.layers.3.": true,
+    "tail.layers.0.": true,
+    "tail.layers.1.": true,
+    "tail.ln.": true,
+    "tail.head.": true
+  },
+  "split": "b",
+  "test": {
+    "bpb": 3.9497379092940346,
+    "accuracy": 0.30804443359375,
+    "tokens": 16384
+  }
+}

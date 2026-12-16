@@ -1,0 +1,149 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Adaptive LM · Gradient correction</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#15342e;background:#f4f6f1;font:16px/1.53 -apple-system,BlinkMacSystemFont,Arial,sans-serif;font-variant-numeric:tabular-nums}main{max-width:1020px;padding:32px 28px 60px;margin:auto}header,.row,.bar,nav{display:flex;align-items:center;justify-content:space-between;gap:12px}header{font-weight:550;font-size:13px;border-bottom:1px solid #cbd6cc;padding-bottom:15px}header b{font:650 15px ui-monospace,monospace}header b:before{content:'▰';color:#049569;font-size:20px;margin-right:8px}.k{font:650 12px ui-monospace,monospace;color:#00775b;letter-spacing:1.55px;text-transform:uppercase}.intro{padding:33px 0 15px;max-width:820px}.intro p{font-size:18px;color:#425853}h1{font-size:clamp(35px,4.7vw,53px);line-height:1.04;letter-spacing:-.05em;margin:12px 0 17px}h2,h3{letter-spacing:-.03em;line-height:1.2;margin:8px 0 12px}h2{font-size:25px}p{margin:10px 0}.note,footer,summary{font-size:14px;color:#51665f}section{padding:25px 28px;border:1px solid #d6dfd8;background:white;border-radius:20px;margin:12px 0 18px}nav{background:#e8eee8;border-radius:10px;padding:4px;gap:4px}button{cursor:pointer;flex:1;background:none;color:#344f46;font-size:14px;font-weight:600;min-height:36px;border-radius:8px;padding:8px 14px;border:0;white-space:nowrap}button[aria-pressed=true]{background:#153f35;color:white}button:focus-visible{outline:2px solid #ad5420}.big{font-size:38px;font-weight:720;letter-spacing:-1.6px;line-height:1.25;color:#007657}.row{margin:14px 0 7px}.bar{font-size:14px;margin-top:12px}.bar b{width:63px;text-align:right}.bar>span{width:220px}.track{flex:1;background:#eef2ee;height:17px;border-radius:5px;overflow:hidden}.track i{display:block;height:100%;background:#96a49f;border-radius:5px}.focus i{background:#008662}.focus{color:#006449;font-weight:650}table{width:100%;border-collapse:collapse;font-size:14px;margin:12px 0}td,th{text-align:right;border-bottom:1px solid #dfe6e2;padding:10px 5px}th{font-weight:500;color:#526960}td:first-child,th:first-child{text-align:left;padding-left:0}td:nth-child(n+2){white-space:nowrap}.hint{background:#edf5ee;padding:14px 17px;border-radius:10px;font-size:15px;margin-top:14px}.warn{background:#fbf1e4;color:#744017}small{font-size:13px}summary{cursor:pointer;font-weight:620}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:22px;margin-top:18px}.grid p{font-size:14px;margin-top:2px}.grid b{font-size:clamp(26px,3vw,34px);line-height:1.02;letter-spacing:-1px;color:#006449}.grid div+div{border-left:1px solid #dfe6e2;padding-left:19px}footer{margin-top:24px}.scroll{overflow:auto}
+@media(max-width:650px){main{padding:16px 12px 35px}header{font-size:11px}header b{font-size:12px}.intro{padding:22px 4px 5px}.intro p{font-size:16px}section{padding:16px 13px}.big{font-size:28px}h2{font-size:20px}button{font-size:12px;padding:6px 8px;white-space:normal}.bar{gap:7px;font-size:12px}.bar>span{width:134px}.bar b{width:45px}.track{height:14px}table{font-size:12px;line-height:1.3}td,th{padding:9px 3px}.grid{gap:6px}.grid div+div{padding-left:9px}.grid p{font-size:12px}.grid b{font-size:24px}.hint{font-size:14px;padding:12px}.row{gap:5px}.stack{display:block}.note{font-size:13px}}
+#legend{font-size:13px;font-weight:600;display:flex;flex-wrap:wrap;gap:7px 16px;margin:12px 0}#plot{min-width:0}small{font-size:11px}@media(max-width:650px){.grid b{font-size:clamp(18px,5.7vw,24px)}.grid{grid-template-columns:repeat(3,minmax(0,1fr))}.grid p{overflow-wrap:anywhere}#legend{font-size:12px}.k{font-size:11px}}
+.intro #verdict{font-size:15px;color:#754112;margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+<header><b>Adaptive LM</b><span>MLX / <span id="device"></span> / C and C++</span></header>
+<div class="intro">
+<div class="k">Training from scratch · 1.27 million parameters</div>
+<h1>Does gradient correction speed up training?</h1>
+<p>We compared five training methods across six seeds and two splits of source code. The figures below show the correction with weight history. We compare gradient error with the original cache and time to target with full training.</p>
+<div class="grid">
+<div><b id="improvement"></b><p>lower median gradient error</p></div>
+<div><b id="goals"></b><p>runs reached the validation target</p></div>
+<div><b id="wins"></b><p>runs reached the target sooner than full training</p></div>
+</div>
+<p id="verdict" class="hint warn"></p>
+</div>
+<section>
+<div class="k">01　Training</div>
+<div class="row stack"><h2>Reaching the validation target</h2><nav id="splits" aria-label="Main experiment split"><button data-s="a">Split A</button><button data-s="b">Split B</button></nav></div>
+<p class="note" id="sample"></p>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Total time</th><th>Test BPB ↓</th><th>Hits</th></tr></thead><tbody id="metrics"></tbody></table></div>
+<div class="row"><h3>Time to target</h3><span class="note">by seed</span></div>
+<div class="scroll"><table><thead id="runheads"></thead><tbody id="first"></tbody></table></div>
+<p class="note">Each cell shows seconds, the first qualifying epoch and the amount of block computation relative to full training at its target. We sum the number of training positions processed by each of the six blocks. The timer also includes the correction, cache probes, optimizer and validation. The position count excludes that extra work.</p>
+<p class="note">A dash means the run never reached its target. For each seed, the threshold is the best validation loss over 12 full epochs plus 0.03 bits per byte (BPB). We checked at the end of each epoch. Test scores played no role in model selection.</p>
+<p id="decision" class="hint warn"></p>
+<details><summary>How the methods differ</summary><p class="note">Full training runs all layers on 32 examples. With caching, the lower four blocks recompute 8, 16 or 32 examples while the upper two process the entire batch. The correction estimates changes in cached states and routes part of the backward signal between positions with matching input bytes. The version with weight history also considers the direction of parameter changes since each group was cached.</p></details>
+</section>
+<section>
+<div class="k">02　Single-step checks</div>
+<h2>How close is the estimate to the full gradient?</h2>
+<nav id="parts" aria-label="Model layers"><button data-s="all">Whole model</button><button data-s="prefix">Lower 4 blocks</button><button data-s="tail">Upper 2 blocks</button></nav>
+<p class="note">Median relative L2 error across both splits. Lower is better.</p>
+<div id="bars"></div>
+<div class="hint" id="meaning"></div>
+<p class="note" id="history"></p>
+<details><summary>How we checked the gradients</summary><p class="note">After the timed runs we replayed the original cache. We captured weights, inputs and cache contents at the first step of each partially cached epoch. Each method used this same state. We compared its gradient with a fresh full gradient before norm clipping and AdamW. These reference gradients never entered the training updates.</p></details>
+</section>
+<section>
+<div class="k">03　Follow-up experiment</div>
+<div class="row stack"><h2>What if we enable the cache later?</h2><nav id="lateSplits" aria-label="Follow-up split"><button data-s="a">Split A</button><button data-s="b">Split B</button></nav></div>
+<p class="note">For six new seeds we repeated full training and the correction with weight history. A third variant allowed cache reuse from epoch 7 instead of epoch 4. We designed this follow-up after the main study and reused the same source files.</p>
+<h3>Distance to target</h3>
+<p class="note">The chart shows the median difference between validation loss and each seed's target, in bits per byte. A point at or below zero means at least two of the three runs met their thresholds at that epoch.</p>
+<div id="legend"></div>
+<div id="plot"></div>
+<div class="scroll"><table><thead><tr><th>Method</th><th>Total time</th><th>Test BPB ↓</th><th>Hits</th></tr></thead><tbody id="delayMetrics"></tbody></table></div>
+<h3>Time to target</h3>
+<p class="note">Seconds, epoch and relative block computation at the first qualifying epoch.</p>
+<div class="scroll"><table><thead id="delayHead"></thead><tbody id="delayFirst"></tbody></table></div>
+<p id="lateDecision" class="hint"></p>
+<details><summary>What counts as a speedup?</summary><p class="note">A method must hit the target in every run, lower median time to target on each split, and increase mean test loss by at most 0.03 BPB on each split. We leave missed targets blank. Even the full baseline varied in duration. All runs are included.</p></details>
+</section>
+<footer>Six blocks and 1,268,736 parameters. Time is the median of three runs per split, including cache creation, updates and validation. Test BPB is the mean loss on held-out files after the last epoch. Lower is better. The model learned to predict bytes in Lua and fmt source code on one GPU. This experiment does not establish a speedup for large language models or measure the correctness of generated programs.</footer>
+</main>
+<script>
+const d=__DATA__,id=x=>document.getElementById(x),f=(x,n=2)=>x.toLocaleString("en-US",{minimumFractionDigits:n,maximumFractionDigits:n}),m=d.mechanism;
+id("device").textContent=d.device;
+const labels={full:"Full training · 12 epochs",short:"Full training · 10 epochs",adaptive:"Original cache",unscaled:"Correction without history",combined:"Correction with history"};
+const names={adaptive:"Original cache",shift:"Forward shift only",project:"Projected shift only",transport:"Backward routing only",unscaled:"Correction without history",combined:"Correction with history"};
+const count=(v,n)=>v+" of "+n;
+function hit(p,key){
+ const v=p.arms[key],ref=p.arms.full;
+ if(v.hit_s===null)return "—";
+ const work=100*v.hit_block_tokens/ref.hit_block_tokens;
+ return f(v.hit_s)+' s<br><small>epoch '+v.hit_epoch+'<br>'+f(work,1)+'%</small>';
+}
+id("improvement").textContent=f(100*(1-m.stats.combined.all.median_l2/m.stats.adaptive.all.median_l2),1)+"%";
+const later=d.delay.comparisons.late.full;
+id("verdict").textContent=(d.practical_win.combined||d.delay.practical_win.late?"The correction met the speedup criterion in at least one experiment.":"We found no consistent speedup at matched quality.")+" In the follow-up, delaying the cache reached the target in "+count(later.both_hit,later.pairs)+" runs and beat full training on time to target in "+count(later.wins_both_hit,later.pairs)+".";
+id("goals").textContent=count(d.comparisons.combined.full.both_hit,6);
+id("wins").textContent=count(d.comparisons.combined.full.wins_both_hit,6);
+function buttons(group,key){for(let b of id(group).children)b.setAttribute("aria-pressed",b.dataset.s===key)}
+function show(k){
+buttons("splits",k);
+const rows=d.pairs.filter(e=>e.split===k),s=d.splits[k],a=s.combined,ref=s.full;
+id("sample").textContent=(k==="a"?"Original Lua and fmt files.":"Different Lua and fmt files for training, validation and testing.")+" The table shows median total time, mean test loss and the number of runs that reached the target.";
+id("runheads").innerHTML="<tr><th>Method</th>"+rows.map(p=>"<th>Seed "+p.seed+"<br><small>≤ "+f(p.goal,4)+"</small></th>").join("")+"</tr>";
+let table="",run="";
+for(let [n,label] of Object.entries(labels)){
+let v=s[n],head='<tr class="'+(n==="combined"?"focus":"")+'"><td>'+label+'</td>';
+table+=head+"<td>"+f(v.median_s)+" s</td><td>"+f(v.mean_bpb,4)+"</td><td>"+count(v.hits,3)+"</td></tr>";
+run+=head+rows.map(p=>"<td>"+hit(p,n)+"</td>").join("")+"</tr>";
+}
+id("metrics").innerHTML=table;id("first").innerHTML=run;
+let quicker=rows.filter(p=>p.arms.combined.hit_s!==null&&p.arms.combined.hit_s<p.arms.full.hit_s).length;
+id("decision").textContent="Over 12 epochs, median training time with weight history was "+f(Math.abs(a.saved_pct),1)+"% "+(a.saved_pct>=0?"lower":"higher")+" than full training. The correction reached the target faster in "+count(quicker,3)+" runs. Mean test loss changed by "+(a.mean_delta>0?"+":"")+f(a.mean_delta,4)+" BPB.";
+}
+function grad(k){
+buttons("parts",k);let max=Math.max(...Object.keys(names).map(x=>m.stats[x][k].median_l2));
+id("bars").innerHTML=Object.entries(names).map(([n,label])=>{let v=m.stats[n][k].median_l2;return '<div class="bar '+(n==="combined"?"focus":"")+'"><span>'+label+'</span><div class="track"><i style="width:'+100*v/max+'%"></i></div><b>'+f(v,3)+'</b></div>'}).join("");
+let v=m.stats.combined[k];
+id("meaning").textContent="Median cosine similarity to the full gradient was "+f(m.stats.adaptive[k].median_cos,3)+" with the original cache and "+f(v.median_cos,3)+" with correction. The correction reduced error on "+count(v.better_than_cache,m.n)+" steps.";
+id("history").textContent="Across the entire model, adding weight history reduced error on "+count(m.weight_projection_better,m.n)+" steps compared with the same correction without history.";
+}
+for(let b of id("splits").children)b.onclick=()=>show(b.dataset.s);
+for(let b of id("parts").children)b.onclick=()=>grad(b.dataset.s);
+show("a");grad("all");
+const lateNames={full:"Full training",early:"Cache from epoch 4",late:"Cache from epoch 7"},colors={full:"#243b66",early:"#ba5b23",late:"#008567"};
+function late(k){
+  buttons("lateSplits",k);
+  const a=d.delay, s=a.splits[k], rows=a.pairs.filter(p=>p.split===k);
+  let t="",r="";
+  id("delayHead").innerHTML="<tr><th>Method</th>"+rows.map(p=>"<th>Seed "+p.seed+"<br><small>≤ "+f(p.goal,4)+"</small></th>").join("")+"</tr>";
+  for(const [key,name] of Object.entries(lateNames)){
+    const header='<tr class="'+(key==="late"?"focus":"")+'"><td>'+name+'</td>',v=s[key];
+    t+=header+"<td>"+f(v.median_s)+" s</td><td>"+f(v.mean_bpb,4)+"</td><td>"+count(v.hits,3)+"</td></tr>";
+    r+=header+rows.map(p=>"<td>"+hit(p,key)+"</td>").join("")+"</tr>";
+  }
+  id("delayMetrics").innerHTML=t;id("delayFirst").innerHTML=r;
+  const w=rows.filter(p=>p.arms.late.hit_s!==null&&p.arms.late.hit_s<p.arms.full.hit_s).length;
+id("lateDecision").textContent="The delayed cache reached the target in "+count(s.late.hits,3)+" runs, compared with "+count(s.early.hits,3)+" for the early cache. Delaying the cache beat full training on time to target in "+count(w,3)+" runs. "+(a.practical_win.late?"The delayed cache met the speedup criterion on both splits.":"The delayed cache missed the overall speedup criterion.");
+  const gaps=a.gaps[k],steps=Array.from({length:7},(_,i)=>i+6);
+  const values=Object.values(gaps).flatMap(y=>y.slice(5));
+  const tick=Math.max(.01,Math.ceil(Math.max(0,...values)/.04)*.01);
+  const hi=tick*4,lo=Math.min(-tick,Math.floor(Math.min(...values)/tick)*tick);
+  const W=Math.max(300,id("plot").clientWidth),H=235;
+  const x=i=>55+(W-75)*(i-6)/6,y=v=>12+182*(hi-v)/(hi-lo);
+  let svg='<svg aria-label="Validation loss minus target for epochs 6 to 12" role="img" width="100%" viewBox="0 0 '+W+' '+H+'" fill="#495e58" font-size="12">';
+  for(let i=Math.round(lo/tick);i<=4;i++){
+    const u=y(i*tick);
+    svg+='<path d="M47 '+u+' H'+(W-10)+'" stroke="'+(i===0?"#364940":"#e4ebe6")+'" stroke-dasharray="'+(i===0?"4 3":"none")+'"/><text x="40" text-anchor="end" y="'+(u+4)+'">'+f(i*tick,2)+'</text>';
+  }
+  for(const i of steps)svg+='<text x="'+x(i)+'" y="215" text-anchor="middle">'+i+'</text>';
+  for(const [key,c] of Object.entries(colors)){
+    const points=steps.map(i=>[x(i),y(gaps[key][i-1])]);
+    svg+='<polyline fill="none" stroke="'+c+'" stroke-width="2.6" points="'+points.map(p=>p.join(",")).join(" ")+'"/>';
+    for(const [ix,[px,py]] of points.entries())svg+='<circle fill="'+c+'" cx="'+px+'" cy="'+py+'" r="3.6"><title>'+lateNames[key]+' · '+steps[ix]+' · '+f(gaps[key][steps[ix]-1],4)+'</title></circle>';
+  }
+  id("plot").innerHTML=svg+'</svg>';
+}
+id("legend").innerHTML=Object.entries(lateNames).map(([k,n])=>'<span style="color:'+colors[k]+'">● '+n+'</span>').join("　");
+for(let b of id("lateSplits").children)b.onclick=()=>late(b.dataset.s);
+late("a");
+window.addEventListener("resize",()=>late(id("lateSplits").querySelector('[aria-pressed="true"]').dataset.s));
+</script>
+</body>
+</html>
