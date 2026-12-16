@@ -6,6 +6,14 @@ Can a Transformer train faster by reusing activations from earlier updates? This
 
 Download [report.html](report.html) and open it locally to explore the results offline. Switch between the two data splits, compare gradients across layers, and inspect the time and epoch at which each run reached its target.
 
+## Smaller batches without cached activations
+
+A [separate study with 18 runs](sampling/README.md) compares full batches with two ways of choosing 24 of 32 windows after epoch 3. Both uniform sampling and [balancing the byte distribution](selection.md) reached the validation target for all six seeds. Both were faster than full training on all three seeds of split B and slower on all three seeds of split A.
+
+For the balanced method, the median **within-pair** time change was +6.7% on A and −13.2% on B. The chart divides each time by the full run for that same seed. These percentages can differ from comparing the two group medians. Balanced sampling reached the target sooner than uniform sampling in 3 of 6 pairs. It reduced raw gradient error on 4 of 6 diagnostic batches. We found no consistent timing advantage over simple random selection.
+
+![Paired time and training bytes needed to reach the validation target](sampling/cost.svg)
+
 ## Main experiment
 
 We trained five variants with six random seeds for 30 runs. Each split uses three seeds. Time is the median duration of the entire run in seconds. Bits per byte (BPB) measures the mean test loss of the final checkpoints. Lower is better. Hits count runs that reached their validation target.
@@ -72,7 +80,7 @@ The FP32 activation cache for 256 windows uses 16 MiB. Snapshots added up to 2.1
 
 The benchmark ran on an Apple M1 GPU with MLX 0.32.5, Python 3.12.14 and NumPy 2.5.5. Training and tests were verified on Apple silicon. This project has no CUDA implementation.
 
-### Rebuild both summaries and the report offline
+### Rebuild the summaries and reports offline
 
 Run from the repository root with Python 3.10 or later. These commands use only the standard library and the included measurements.
 
@@ -80,6 +88,8 @@ Run from the repository root with Python 3.10 or later. These commands use only 
 python3 analyze.py results > main-check.json
 python3 analyze.py delayed > delayed-check.json
 python3 render.py results delayed local-report.html
+python3 sampling_report.py sampling > sampling-check.md
+python3 sampling_report.py sampling --svg > cost.svg
 ```
 
 ### Repeat the experiments on Apple silicon
@@ -98,9 +108,12 @@ python followup.py --data data --out reproduction/delayed
 python analyze.py reproduction/main > reproduction/main/summary.json
 python analyze.py reproduction/delayed > reproduction/delayed/summary.json
 python render.py reproduction/main reproduction/delayed reproduction/report.html
+python sampling_bench.py --data data --out reproduction/sampling
+python sampling_report.py reproduction/sampling > reproduction/sampling/README.md
+python sampling_report.py reproduction/sampling --svg > reproduction/sampling/cost.svg
 ```
 
-- The `results/` and `delayed/` directories contain measurements and metadata. Use new output directories for new experiments. The benchmark scripts verify input hashes and skip completed runs when resuming. Keep a copy of the original code to analyze existing results after changes.
+- The `results/`, `delayed/` and `sampling/` directories contain measurements and metadata. Use new output directories for new experiments. The benchmark scripts verify input hashes and skip completed runs when resuming. Keep a copy of the original code to analyze existing results after changes.
 - `verify.py` reloads the ten main experiment checkpoints from seeds 611 and 621. It checks weight fingerprints, loss and accuracy on validation and test files. The original verification found zero change in BPB after reloading. See [the verification log](results/verified.json).
 - The manifests in [results](results/manifest.json) and [delayed](delayed/manifest.json) record source and dataset hashes.
 
@@ -115,7 +128,9 @@ python local.py train --mode combined --warm 6 --epochs 12 --limit 64 \
 python local.py evaluate --model example --test data/test/lua/lutf8lib.c
 ```
 
-Training writes `model.safetensors` and `run.json`. Evaluation checks the weight fingerprint. For a baseline, rerun with `--mode full` and a different output directory. The `--warm` option sets the number of full epochs before cache reuse. It leaves optimizer warm-up unchanged. A new CLI process can include compilation overhead. Use the paired scripts to compare timings.
+To train with smaller batches, set `--mode balanced` or `--mode uniform` and specify a new output directory. Set `--warm 3` to match the sampling study. Both methods keep all layers active on the selected rows. They use no cache. The balanced sampler also [works independently with NumPy](selection.md).
+
+Training writes `model.safetensors` and `run.json`. Evaluation checks the weight fingerprint. For a baseline, rerun with `--mode full` and a different output directory. The `--warm` option sets the number of full epochs before cache reuse or sampling. It leaves optimizer warm-up unchanged. A new CLI process can include compilation overhead. Use the paired scripts to compare timings.
 
 ## Limits
 

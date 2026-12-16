@@ -10,6 +10,7 @@ import numpy as np
 
 from bench import save
 from model import LM, Config, evaluate
+from sampling_bench import CANDIDATES, fit_sampled
 from train import METHODS, digest, fit, flat
 
 
@@ -46,12 +47,15 @@ def main():
         t.add_argument("--" + arg, type=Path, required=True, nargs="+")
     t.add_argument(
         "--mode",
-        choices=METHODS,
+        choices=(*METHODS, *CANDIDATES),
         default="full",
     )
     t.add_argument("--epochs", type=int, default=12)
     t.add_argument(
-        "--warm", type=int, default=3, help="Full epochs before enabling the cache"
+        "--warm",
+        type=int,
+        default=3,
+        help="Full epochs before enabling caching or sampling",
     )
     t.add_argument("--seed", type=int, default=611)
     t.add_argument(
@@ -74,6 +78,8 @@ def main():
     if args.action == "train":
         if not (0 <= args.mix <= 1 and np.isfinite(args.shrink) and args.shrink > 0):
             parser.error("Invalid correction values")
+        if args.mode in CANDIDATES and (args.mix != 0.8 or args.shrink != 4.0):
+            parser.error("--mix and --shrink only apply to cache corrections")
         if args.out.exists():
             parser.error("Use a new output directory")
         if {f.resolve() for f in args.train} & {f.resolve() for f in args.valid}:
@@ -95,18 +101,22 @@ def main():
             f"Training windows {len(x)}, validation {len(val)}, method {method}",
             flush=True,
         )
-        model, r = fit(
-            x,
-            val,
-            method,
-            args.seed,
-            cfg,
-            verbose=True,
-            audit=False,
-            mix=args.mix,
-            shrink=args.shrink,
-        )
-        r.update(mix=args.mix, shrink=args.shrink)
+        if method in CANDIDATES:
+            model, r = fit_sampled(x, val, method, args.seed, cfg, verbose=True)
+            r["candidates"] = CANDIDATES[method]
+        else:
+            model, r = fit(
+                x,
+                val,
+                method,
+                args.seed,
+                cfg,
+                verbose=True,
+                audit=False,
+                mix=args.mix,
+                shrink=args.shrink,
+            )
+            r.update(mix=args.mix, shrink=args.shrink)
         args.out.mkdir(parents=True)
         mx.save_safetensors(str(args.out / "model.safetensors"), flat(model))
         save(args.out / "run.json", dict(config=asdict(cfg), stats=r))

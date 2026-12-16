@@ -1,0 +1,89 @@
+{
+  "config": {
+    "width": 128,
+    "layers": 6,
+    "split": 4,
+    "context": 128,
+    "batch": 32,
+    "epochs": 12,
+    "warm": 3,
+    "lr": 0.002,
+    "max_age": 3,
+    "weight_limit": 0.22,
+    "activation_limit": 0.6
+  },
+  "orders": {
+    "631": [
+      "full",
+      "uniform",
+      "balanced"
+    ],
+    "641": [
+      "full",
+      "balanced",
+      "uniform"
+    ],
+    "632": [
+      "uniform",
+      "balanced",
+      "full"
+    ],
+    "642": [
+      "balanced",
+      "uniform",
+      "full"
+    ],
+    "633": [
+      "balanced",
+      "full",
+      "uniform"
+    ],
+    "643": [
+      "uniform",
+      "full",
+      "balanced"
+    ]
+  },
+  "python": "3.12.14",
+  "mlx": "0.32.5",
+  "numpy": "2.5.5",
+  "hardware": "Apple M1",
+  "device": "Device(gpu, 0)",
+  "sources": {
+    "corpus.py": "f6275ce790375de250e401e5317c2e0eadbb0559f1363d7638246afa95a91496",
+    "byte_data.py": "3b6d3d78ed892bba63599b2d1cc0185d9ec817112c55b322e414981869a44fe8",
+    "samples.py": "8f80d7c68ca46bc3f867c64a57a7b1345e5f1452b89259a8b4da7057ce2d54a5",
+    "train.py": "97f1398d908a8de7dcb4874976e2748aa0f3f7c05617eb6c7a7858c10bb7d004",
+    "model.py": "7ad4b6ba0f6097efd246e3bdecee5aeaff81645f183cf7bd6a043cb2910f45bf",
+    "correction.py": "da0151c6370c5aa27820f556113b6d06c1f421ac4f64e92b6c735321d2f412d6",
+    "bench.py": "317c06e69339a83cec974e9e08375f9357629b7005b58bc543d18035eda91638",
+    "protocol.md": "c750403ac5b39397615768427ff22a7237c7558513298eaf654350bcc805335b",
+    "sampler.py": "0ae204b6120c2ff3090e2ce0591e5291bb7d9014bfe882aa6e47e0fc7f06f729",
+    "sampling_bench.py": "6ced8504e41cfbcaea4bf2975384ec73207f12ad8151d8faf97f941b78f4a311",
+    "selection.md": "2667065aa0a7f79f7fcd30a66d06247ed1cfc4b46fe0bb7c7ac748607166b7f8"
+  },
+  "datasets": {
+    "a": {
+      "train": "eb53d132cf0298e7d8252ccee3b02050fe219de6000033600c76afbfb3f06fb1",
+      "valid": "11dba71777bb3b1fcf0d783b5ae1972bb7b3cf1977c546ac4b7081ffe5cb834d",
+      "test": "14b9dcf5f4f2099a6234956f1a5c1266be67253ace7f1752b713d17afad85402"
+    },
+    "b": {
+      "train": "fea7fd92e33a1a12a39a1c39fc0f2ce5b3ad0fdf17ac13fa3e2c4c11d097667b",
+      "valid": "f41b278f622a0f3ef01f23d6e8327e41cacb5800f6a8d4df718ba76fc9c6ba99",
+      "test": "e28f70141bf01001ae55a1abc5f4ac7841a8404658063ec8894825b079d715ca"
+    }
+  },
+  "candidates": {
+    "uniform": 1,
+    "balanced": 16
+  },
+  "splits": {
+    "631": "a",
+    "641": "b",
+    "632": "a",
+    "642": "b",
+    "633": "a",
+    "643": "b"
+  }
+}
