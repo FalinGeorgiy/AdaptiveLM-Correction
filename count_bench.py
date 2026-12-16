@@ -74,7 +74,9 @@ def run(data, out, repeat=False):
     run_suite(data, out, orders, CONFIGS, split, controls, ["count_protocol.md"])
 
 
-def run_suite(data, out, orders, configs, split_for, make_controls, sources):
+def run_suite(
+    data, out, orders, configs, split_for, make_controls, sources, fit=train_model
+):
     """Time complete recipes with common data, warm-up, logging and reload checks."""
     inputs = setup(data, out / "base")
     meta = read(out / "base" / "manifest.json")
@@ -100,7 +102,7 @@ def run_suite(data, out, orders, configs, split_for, make_controls, sources):
     d = inputs["a"]
     for k, c in configs.items():
         warm = replace(c, epochs=2, warm=1) if c.epochs > 1 else c
-        train_model(d["train"][:64], d["valid"][:32], k, 670, warm)
+        fit(d["train"][:64], d["valid"][:32], k, 670, warm)
     for key_seed, modes in orders.items():
         seed = int(key_seed)
         d = inputs[split_for(seed)]
@@ -110,9 +112,7 @@ def run_suite(data, out, orders, configs, split_for, make_controls, sources):
             path = out / "weights" / f"{key}.safetensors"
             if record.exists() and path.exists():
                 continue
-            model, stats = train_model(
-                d["train"], d["valid"], mode, seed, configs[mode]
-            )
+            model, stats = fit(d["train"], d["valid"], mode, seed, configs[mode])
             stats.update(split=split_for(seed), test=evaluate(model, d["test"]))
             mx.save_safetensors(str(path), flat(model))
             del model

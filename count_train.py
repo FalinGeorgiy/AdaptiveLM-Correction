@@ -37,12 +37,40 @@ RECIPES = {"context": CONTEXT, "direct": DIRECT, "wide": WIDE}
 
 
 def train_model(train, valid, mode, seed, c, verbose=False):
-    validate(train, c)
     if mode in RECIPES:
         if c != RECIPES[mode]:
             raise ValueError("Unexpected context recipe")
     elif mode not in ("full", "count") or not isinstance(c, Config):
         raise ValueError(mode)
+    if mode == "wide":
+        from wide_init import initialize as initializer
+    elif mode in RECIPES:
+        initializer = context_init.initialize
+    else:
+        initializer = initialize if mode == "count" else None
+    return fit_dense(
+        train, valid, mode, seed, c, initializer, adamw, mode not in RECIPES, verbose
+    )
+
+
+def adamw(lr):
+    return optim.AdamW(learning_rate=lr, weight_decay=0.01, bias_correction=True)
+
+
+def fit_dense(
+    train,
+    valid,
+    mode,
+    seed,
+    c,
+    initializer,
+    optimizer,
+    warmup,
+    verbose=False,
+    audit_start=False,
+):
+    """Fit paired recipes with an explicit initializer, optimizer and schedule."""
+    validate(train, c)
     if (
         not len(valid)
         or valid.ndim != 2
@@ -61,18 +89,16 @@ def train_model(train, valid, mode, seed, c, verbose=False):
     mx.eval(model.parameters())
     initial = digest(flat(model))
     build_s = 0.0
-    if mode != "full":
+    if initializer is not None:
         mark = clock()
-        if mode == "wide":
-            from wide_init import initialize as initializer
-        else:
-            initializer = initialize if mode == "count" else context_init.initialize
         initializer(model, train)
         mx.eval(model.parameters())
         build_s = clock() - mark
+    if audit_start:
+        fitted = digest(flat(model))
     steps = c.epochs * len(train) // c.batch
     if steps:
-        opt = optim.AdamW(learning_rate=c.lr, weight_decay=0.01, bias_correction=True)
+        opt = optimizer(c.lr)
         opt.init(model.trainable_parameters())
         mx.eval(opt.state)
         tile = c.batch // 4
@@ -96,7 +122,7 @@ def train_model(train, valid, mode, seed, c, verbose=False):
             order_hash.update(rows.tobytes())
             lr = (
                 c.lr
-                * (1.0 if mode in ("context", "wide") else min(1.0, step / 8))
+                * (min(1.0, step / 8) if warmup else 1.0)
                 * (0.55 + 0.45 * math.cos(math.pi * (step - 1) / max(1, steps - 1)))
             )
             loss = update(mx.array(rows, mx.int32), None, mx.array(lr, mx.float32))
@@ -128,6 +154,7 @@ def train_model(train, valid, mode, seed, c, verbose=False):
         seed=seed,
         method=mode,
         base_init=initial,
+        **({"start": fitted} if audit_start else {}),
         final=digest(weights),
         parameters=sum(v.size for v in weights.values()),
         steps=steps,
