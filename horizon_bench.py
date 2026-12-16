@@ -1,4 +1,4 @@
-"""Compare complete 96-step schedules with validation trajectories on split D."""
+"""Compare complete 96-step schedules with validation trajectories on splits D and E."""
 
 import argparse
 import hashlib
@@ -10,22 +10,27 @@ from time import perf_counter as clock
 import mlx.core as mx
 import numpy as np
 
+import extended_design as ext
 import suffix_init
 import wide_init
 from bench import ROOT, read, save, setup
 from count_train import WIDE, adamw
+from extended_data import split_e
 from growth_train import calibrated_step, switch
 from horizon_data import split_d
 from horizon_design import EVERY, SCREEN, STEPS, SWITCH, TARGET, choose, orders
 from model import LM, evaluate, make_update
-from suffix_init import MID
+from suffix_init import LONG, MID
 from train import digest, flat, validate
 
 
-def fit(train, valid, mode, seed, *, wide=WIDE, steps=STEPS, every=EVERY):
+def fit(
+    train, valid, mode, seed, *, wide=WIDE, steps=STEPS, every=EVERY, extended=False
+):
     validate(train, wide)
     if (
         mode not in SWITCH
+        or (extended and mode not in ("wide", "late", "compact"))
         or steps < 2
         or every < 1
         or len(train) < 2 * wide.batch
@@ -59,8 +64,8 @@ def fit(train, valid, mode, seed, *, wide=WIDE, steps=STEPS, every=EVERY):
         m = large
         wide_init.initialize(m, train)
     else:
-        m = LM(MID)
-        suffix_init.initialize(m, train)
+        m = LM(LONG if extended else MID)
+        suffix_init.initialize(m, train, extended=extended)
     mx.eval(m.parameters())
     prior_hash = digest(flat(m))
     build_s = clock() - start
@@ -72,7 +77,14 @@ def fit(train, valid, mode, seed, *, wide=WIDE, steps=STEPS, every=EVERY):
     losses = []
 
     def score(step):
+        # Apply the same readout correction to both arms. Restore the exact
+        # training weight until the last score, then save the corrected head.
+        if extended:
+            head = m.tail.head.weight
+            m.tail.head.weight = ext.SCALE * head
         scores = evaluate(m, valid)
+        if extended and step < steps:
+            m.tail.head.weight = head
         mx.synchronize()
         curve.append(
             dict(step=step, wide=m is large, elapsed_s=clock() - start, **scores)
@@ -106,7 +118,9 @@ def fit(train, valid, mode, seed, *, wide=WIDE, steps=STEPS, every=EVERY):
             update = make_update(m, opt, wide.batch)
         batch = mx.array(data[step], mx.int32)
         decay = 0.55 + 0.45 * math.cos(math.pi * step / (steps - 1))
-        if first:
+        if extended and m is not large:
+            loss = update(batch, None, mx.array(ext.COMPACT_PEAK * decay, mx.float32))
+        elif first:
             other = mx.array(data[(step + 1) % steps, :8, :-1], mx.int32)
             loss, trace = calibrated_step(m, update, batch, other, decay)
             calibration.append(dict(step=step + 1, **trace))
@@ -126,6 +140,11 @@ def fit(train, valid, mode, seed, *, wide=WIDE, steps=STEPS, every=EVERY):
     weights = flat(m)
     return m, dict(
         method=mode,
+        **(
+            dict(readout_scale=ext.SCALE, compact_peak=ext.COMPACT_PEAK)
+            if extended
+            else {}
+        ),
         seed=seed,
         parameters=sum(w.size for w in weights.values()),
         compact_steps=start_wide,
@@ -145,16 +164,18 @@ def fit(train, valid, mode, seed, *, wide=WIDE, steps=STEPS, every=EVERY):
     )
 
 
-def run(data, out, screen=None, download=False, require_cuda=False):
+def run(data, out, screen=None, download=False, require_cuda=False, extended=False):
+    if extended and screen:
+        raise ValueError("The extended schedule has no screen")
     if require_cuda and (not mx.cuda.is_available() or mx.default_device() != mx.gpu):
         raise RuntimeError("CUDA required")
     out.mkdir(parents=True, exist_ok=False)
     sets = setup(data, out / "base", download)
-    d = split_d(data, sets, download)
+    d = (split_e if extended else split_d)(data, sets, download)
     meta = read(out / "base/manifest.json")
     for key in ("config", "mix", "shrink"):
         del meta[key]
-    meta["datasets"]["d"] = {
+    meta["datasets"]["e" if extended else "d"] = {
         k: hashlib.sha256(v.tobytes()).hexdigest() for k, v in d.items()
     }
     for name in (
@@ -173,11 +194,13 @@ def run(data, out, screen=None, download=False, require_cuda=False):
         "horizon_protocol.md",
     ):
         meta["sources"][name] = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
+    for name in ("extended_design.py", "extended_data.py", "extended_protocol.md"):
+        meta["sources"][name] = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
     meta.update(
         steps=STEPS,
         every=EVERY,
-        target=TARGET,
-        mid=asdict(MID),
+        target=ext.TARGET if extended else TARGET,
+        mid=asdict(LONG if extended else MID),
         wide=asdict(WIDE),
         epochs=STEPS * WIDE.batch // len(d["train"]),
     )
@@ -201,19 +224,33 @@ def run(data, out, screen=None, download=False, require_cuda=False):
             for k in SCREEN
         }
     meta.update(orders=schedule, phase="confirm" if screen else "screen")
+    if extended:
+        schedule = ext.ORDERS
+        meta.update(
+            phase="extended",
+            orders=schedule,
+            readout_scale=ext.SCALE,
+            compact_peak=ext.COMPACT_PEAK,
+        )
     save(out / "manifest.json", meta)
     (out / "runs").mkdir()
     print("Starting", meta["phase"], meta["hardware"], schedule, flush=True)
-    for name in ("wide", "middle"):
+    for name in ("wide", "late" if extended else "middle"):
         fit(
-            sets["a"]["train"][:64], sets["a"]["valid"][:32], name, 23, steps=2, every=2
+            sets["a"]["train"][:64],
+            sets["a"]["valid"][:32],
+            name,
+            23,
+            steps=2,
+            every=2,
+            extended=extended,
         )
     for key, arms in schedule.items():
         seen = set()
         for arm in arms:
-            m, r = fit(d["train"], d["valid"], arm, int(key))
+            m, r = fit(d["train"], d["valid"], arm, int(key), extended=extended)
             seen.add(r["order"])
-            if screen:
+            if screen or extended:
                 r["test"] = evaluate(m, d["test"])
             del m
             save(out / "runs" / f"{key}-{arm}.json", r)
@@ -233,6 +270,7 @@ if __name__ == "__main__":
     p.add_argument("--data", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
     p.add_argument("--screen", type=Path)
+    p.add_argument("--extended", action="store_true")
     p.add_argument("--download", action="store_true")
     p.add_argument("--require-cuda", action="store_true")
     run(**vars(p.parse_args()))

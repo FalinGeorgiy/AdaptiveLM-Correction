@@ -1,0 +1,131 @@
+"""Numerical, isolation and protocol tests for the longer training schedules."""
+
+import unittest
+from dataclasses import replace
+
+import mlx.core as mx
+import numpy as np
+
+from count_train import WIDE
+from horizon_bench import fit
+from horizon_design import SCREEN, choose, orders
+from model import LM
+from suffix_init import BUDGET, MID, estimate, indices, initialize
+from test_count_init import fixture
+
+
+class HorizonTests(unittest.TestCase):
+    def test_strictly_positive_gain_and_boundaries(self):
+        rows = np.array([[3] * 129, [4] * 129], np.uint8)
+        ids, tables, par, probs = estimate(rows)
+        self.assertTrue((probs > 0).all())
+        np.testing.assert_allclose(probs.sum(1), 1)
+        self.assertTrue(all(len(x) <= k for x, k in zip(tables, BUDGET)))
+        self.assertTrue((par < np.arange(len(par))).all())
+        idx = indices(ids, tables, rows)
+        for t in (1, 2, 3, 4, 8):
+            np.testing.assert_array_equal(idx[:, :t], indices(ids, tables, rows[:, :t]))
+        np.testing.assert_array_equal(idx[:, 0], ids[rows[:, 0]])
+        for t, keys in enumerate(tables[1:], 2):
+            self.assertTrue(
+                set(keys)
+                <= {int(ids[i]) * sum(88**j for j in range(t)) for i in (3, 4)}
+            )
+        self.assertRaises(ValueError, estimate, rows[:, :128])
+
+    def test_suffix_matches_network(self):
+        rows = fixture()
+        ids, tables, parents, probs = estimate(rows)
+        self.assertEqual(len(tables), 4)
+        ids2, tables2, parents2, probs2 = estimate(rows[::-1])
+        for a, b in zip(
+            [ids, parents, probs, *tables],
+            [ids2, parents2, probs2, *tables2],
+            strict=True,
+        ):
+            np.testing.assert_array_equal(a, b)
+        m = LM(MID)
+        initialize(m, rows)
+        x = rows[:3, :-1].copy()
+        idx = indices(ids, tables, x)
+        expected = probs[idx]
+        actual = np.array(mx.softmax(m(mx.array(x, mx.int32)), axis=-1))
+        np.testing.assert_allclose(actual, expected, atol=2e-4, rtol=0)
+        x[:, 7:] = 4
+        altered = np.array(mx.softmax(m(mx.array(x, mx.int32)), axis=-1))
+        np.testing.assert_allclose(actual[:, :7], altered[:, :7], atol=1e-6)
+
+    def test_screen_never_selects_on_test(self):
+        screen = {
+            k: dict(curve=[dict(bpb=3.0)] * 3, elapsed_s=i + 1)
+            for i, k in enumerate(SCREEN)
+        }
+        self.assertEqual(choose(screen), "late")
+        screen["middle"]["curve"][0] = {"bpb": 2.9}
+        self.assertEqual(choose(screen), "middle")
+        seq = list(orders("middle").values())
+        self.assertEqual([x[0] for x in seq], ["wide", "middle", "middle", "wide"])
+        screen["late"]["test"] = {}
+        with self.assertRaises(ValueError):
+            choose(screen)
+
+    def test_two_stage_restarts_and_batch_pairing(self):
+        rows = fixture()
+        cfg = replace(WIDE, width=512, layers=7, split=4, batch=4)
+
+        def trial(mode, valid):
+            return fit(rows[:12], valid, mode, 28, wide=cfg, steps=4, every=2)[1]
+
+        a = trial("wide", rows[12:14])
+        b = trial("middle", rows[12:14])
+        c = trial("middle", rows[14:16])
+        for key in ("order", "prior_hash", "wide_hash"):
+            self.assertEqual(a[key], b[key])
+        self.assertEqual(b["final"], c["final"])
+        self.assertEqual([e["wide"] for e in b["curve"]], [False, False, True])
+        self.assertEqual([v["step"] for v in b["calibration"]], [1, 3])
+        self.assertLess(b["max_logit_gap"], 0.005)
+        with self.assertRaises(ValueError):
+            trial("middle", rows[10:12])
+
+
+class ExtendedTests(unittest.TestCase):
+    def test_long_contexts_and_short_prefixes(self):
+        from suffix_init import LONG
+
+        rows = np.tile(fixture(), (4, 1))
+        ids, tables, _, probs = estimate(rows, extended=True)
+        self.assertEqual(len(tables), 8)
+        m = LM(LONG)
+        initialize(m, rows, extended=True)
+        x = rows[:3, :-1].copy()
+        idx = indices(ids, tables, x)
+        actual = np.array(mx.softmax(m(mx.array(x, mx.int32)), axis=-1))
+        np.testing.assert_allclose(actual, probs[idx], atol=2e-4, rtol=0)
+        x[:, 7:] = 4
+        altered = np.array(mx.softmax(m(mx.array(x, mx.int32)), axis=-1))
+        np.testing.assert_allclose(actual[:, :7], altered[:, :7], atol=1e-6)
+
+    def test_extended_transfer_and_final_readout(self):
+        from model import evaluate
+
+        rows = fixture()
+        cfg = replace(WIDE, width=512, layers=16, batch=4)
+
+        def run(every):
+            return fit(
+                rows[:12],
+                rows[12:14],
+                "late",
+                991,
+                wide=cfg,
+                steps=3,
+                every=every,
+                extended=True,
+            )
+
+        m, b = run(1)
+        self.assertLess(b["max_logit_gap"], 0.005)
+        self.assertEqual([x["step"] for x in b["calibration"]], [3])
+        self.assertEqual(b["final"], run(3)[1]["final"])
+        self.assertEqual(b["curve"][-1]["bpb"], evaluate(m, rows[12:14])["bpb"])

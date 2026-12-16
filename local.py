@@ -2,7 +2,7 @@
 
 import argparse
 import json
-from dataclasses import asdict
+from dataclasses import asdict, replace
 from pathlib import Path
 
 import mlx.core as mx
@@ -12,11 +12,23 @@ from bench import save
 from count_train import COUNT, RECIPES, WIDE, ContextConfig, train_model
 from growth_design import ARMS
 from growth_train import fit as fit_growth
+from horizon_bench import fit as fit_horizon
 from model import LM, Config, evaluate
 from sampling_bench import CANDIDATES, fit_sampled
+from suffix_init import LONG, MID
 from train import METHODS, digest, fit, flat
 
-DENSE = {**RECIPES, **dict.fromkeys(ARMS, WIDE)}
+HORIZON = {
+    "suffix-" + k: (MID if k == "compact" else WIDE)
+    for k in ("compact", "wide", "middle", "late")
+}
+HORIZON.update(
+    {
+        "extended-" + k: (LONG if k == "compact" else WIDE)
+        for k in ("wide", "late", "compact")
+    }
+)
+DENSE = {**RECIPES, **dict.fromkeys(ARMS, WIDE), **HORIZON}
 
 
 def windows(files, context, exclude=None):
@@ -58,7 +70,7 @@ def main():
     t.add_argument(
         "--epochs",
         type=int,
-        help="Fixed at 0 for direct and 1 for context, wide and growth modes. Defaults to 4 for count, 12 otherwise",
+        help="Fixed at 0 for direct and 1 for context, wide and growth modes. Suffix and extended modes default to 3, count to 4, other modes to 12",
     )
     t.add_argument(
         "--warm",
@@ -98,7 +110,12 @@ def main():
             parser.error("Keep validation separate")
         if args.mode in DENSE:
             cfg = DENSE[args.mode]
-            if args.epochs is not None and args.epochs != cfg.epochs:
+            if args.mode in HORIZON:
+                epochs = 3 if args.epochs is None else args.epochs
+                if epochs < 1:
+                    parser.error("Use a positive number of epochs")
+                cfg = replace(cfg, epochs=epochs)
+            elif args.epochs is not None and args.epochs != cfg.epochs:
                 parser.error(f"{args.mode} requires --epochs {cfg.epochs}")
         else:
             if args.epochs is None:
@@ -126,7 +143,26 @@ def main():
             f"Training windows {len(x)}, validation {len(val)}, method {method}",
             flush=True,
         )
-        if method in ARMS and method != "wide":
+        if method in HORIZON:
+            if size < 2 * cfg.batch:
+                parser.error(
+                    f"{method} needs at least {2 * cfg.batch} training windows"
+                )
+            steps = cfg.epochs * (size // cfg.batch)
+            model, r = fit_horizon(
+                x,
+                val,
+                method.split("-", 1)[1],
+                args.seed,
+                steps=steps,
+                extended=method.startswith("extended-"),
+            )
+            r["method"] = method
+            print(
+                f"{steps} steps, {r['compact_steps']} compact, {r['elapsed_s']:.3f} s, final validation {r['curve'][-1]['bpb']:.5f} BPB",
+                flush=True,
+            )
+        elif method in ARMS and method != "wide":
             if size < 2 * cfg.batch:
                 parser.error(
                     f"{method} needs at least {2 * cfg.batch} training windows"

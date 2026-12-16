@@ -1,4 +1,4 @@
-"""Sparse four-byte suffix prior for a 256-wide standard pre-norm LM."""
+"""Sparse four- or eight-byte suffix prior for a 256-wide standard pre-norm LM."""
 
 import math
 from dataclasses import replace
@@ -13,6 +13,10 @@ SLOTS = 4 * MID.width
 BUDGET = (CODES, SLOTS - CODES, 2 * SLOTS, 3 * SLOTS)
 
 
+LONG_BUDGET = (*BUDGET, SLOTS * 2, SLOTS * 2, SLOTS * 2, SLOTS * 2)
+LONG = replace(MID, layers=1 + sum(LONG_BUDGET) // SLOTS)
+
+
 def lookup(keys, tables):
     """Longest retained suffix, with no dense 88**4 index."""
     result = keys % CODES
@@ -25,7 +29,9 @@ def lookup(keys, tables):
     return result
 
 
-def estimate(rows):
+def estimate(rows, *, extended=False):
+    budget = LONG_BUDGET if extended else BUDGET
+    strengths = (12, 8, 6, 5, 4, 4, 4)[: len(budget) - 1]
     if (
         rows.dtype != np.uint8
         or rows.ndim != 2
@@ -45,7 +51,7 @@ def estimate(rows):
     probs = (totals + 32 * base) / (totals.sum(1, keepdims=True) + 32)
     tables = [np.arange(CODES)]
     parents = [np.full(CODES, -1)]
-    for depth, strength in enumerate((12, 8, 6), 2):
+    for depth, strength in enumerate(strengths, 2):
         keys = keys[:, :-1] * CODES + x[:, depth - 1 :]
         unique, inv, n = np.unique(
             keys.ravel(), return_inverse=True, return_counts=True
@@ -56,7 +62,7 @@ def estimate(rows):
         prior = probs[par[ctx], y]
         p = (cnt - 1 + strength * prior) / (n[ctx] - 1 + strength)
         gain = np.bincount(ctx, cnt * np.log(p / prior), minlength=len(n))
-        best = np.argsort(-gain, kind="stable")[: BUDGET[depth - 1]]
+        best = np.argsort(-gain, kind="stable")[: budget[depth - 1]]
         keep = np.sort(best[gain[best] > 0])
         if not len(keep):
             break
@@ -83,15 +89,17 @@ def indices(ids, tables, inputs):
     return idx
 
 
-def build(rows):
-    ids, tables, parents, probs = estimate(rows)
+def build(rows, *, extended=False):
+    ids, tables, parents, probs = estimate(rows, extended=extended)
+    history = 8 if extended else 4
     width = MID.width
     basis = np.random.default_rng(42).standard_normal((width, width))
     basis[:, 0] = 1
     basis = np.linalg.qr(basis)[0][:, 1:].T
-    slots = basis[:48].reshape(4, BITS, width)
-    markers = basis[48:52]
-    latent = basis[52:]
+    end = history * BITS
+    slots = basis[:end].reshape(history, BITS, width)
+    markers = basis[end : end + history]
+    latent = basis[end + history :]
     positions = latent[:BITS]
     angles = (
         np.arange(128)[:, None] * (2 * math.pi / 128) * np.array([1, 4, 13, 27, 42, 61])
@@ -99,21 +107,29 @@ def build(rows):
     phase = np.stack([np.cos(angles), np.sin(angles)], axis=2).reshape(
         128, BITS
     ) / math.sqrt(6)
-    pos = phase @ positions + markers[np.minimum(np.arange(128), 3)]
+    pos = phase @ positions + markers[np.minimum(np.arange(128), history - 1)]
     vectors = codes() @ slots
-    sd = math.sqrt((AMP**2 + 2) / width + 1e-5)
-    scale = sd * math.sqrt(42 * math.sqrt(width // 4))
-    q, k, v, o = np.zeros((4, width, width))
-    for head, lag in enumerate((1, 2, 3, 0)):
-        sl = slice(head * 64, head * 64 + BITS)
-        rotation = np.linalg.lstsq(phase, np.roll(phase, lag, axis=0), rcond=None)[0].T
-        query = rotation @ positions
-        for t in range(1, lag):
-            query += np.outer(phase[0] - phase[t - lag], markers[t])
-        q[sl] = scale * query
-        k[sl] = scale * positions
-        v[sl] = sd * (slots[0] if lag else positions)
-        o[:, sl] = (slots[lag] if lag else -positions).T
+    # Keep position channels until the last head removes them. Each earlier
+    # attention layer adds four orthogonal byte vectors of length AMP.
+    attention = []
+    for offset in range(0, history, 4):
+        sd = math.sqrt(((1 + offset) * AMP**2 + 2) / width + 1e-5)
+        scale = sd * math.sqrt(42 * math.sqrt(width // 4))
+        q, k, v, o = np.zeros((4, width, width))
+        for head in range(4):
+            lag = (1 + offset + head) % history
+            sl = slice(head * 64, head * 64 + BITS)
+            rotation = np.linalg.lstsq(phase, np.roll(phase, lag, axis=0), rcond=None)[
+                0
+            ].T
+            query = rotation @ positions
+            for t in range(1, lag):
+                query += np.outer(phase[0] - phase[t - lag], markers[t])
+            q[sl] = scale * query
+            k[sl] = scale * positions
+            v[sl] = sd * (slots[0] if lag else positions)
+            o[:, sl] = (slots[lag] if lag else -positions).T
+        attention.append((q, k, v, o))
 
     # Project log probabilities in proportion to actual training lookup counts.
     z = np.log(probs)
@@ -130,10 +146,10 @@ def build(rows):
     delta[CODES:] -= state[parents[CODES:]]
     keys = np.concatenate(tables)
     depth = np.repeat(np.arange(1, len(tables) + 1), list(map(len, tables)))
-    s0 = math.sqrt((4 * AMP**2 + 1) / width + 1e-5)
-    s1 = math.sqrt((5 * AMP**2 + 1) / width + 1e-5)
+    s0 = math.sqrt((history * AMP**2 + 1) / width + 1e-5)
+    s1 = math.sqrt(((history + 1) * AMP**2 + 1) / width + 1e-5)
     w = vectors[0, keys % CODES] / AMP
-    for j in range(1, 4):
+    for j in range(1, history):
         take = depth > j
         w[take] += vectors[j, (keys[take] // CODES**j) % CODES] / AMP - markers[j - 1]
     w[:SLOTS] *= s0
@@ -141,7 +157,7 @@ def build(rows):
     return dict(
         token=AMP * vectors[0, ids],
         pos=pos,
-        attention=(q, k, v, o),
+        attention=attention,
         head=decoder @ latent[:-1] * (math.sqrt(peak) * s1 / AMP),
         w1=24 * w,
         b1=6 - 24 * depth,
@@ -149,14 +165,15 @@ def build(rows):
     )
 
 
-def initialize(model, rows):
+def initialize(model, rows, *, extended=False):
     import mlx.core as mx
 
     from grow import blocks
 
-    if model.prefix.token.weight.shape != (256, 256) or len(blocks(model)) != 6:
-        raise ValueError("Expected six blocks of width 256")
-    p = build(rows)
+    layers = LONG.layers if extended else MID.layers
+    if model.prefix.token.weight.shape != (256, 256) or len(blocks(model)) != layers:
+        raise ValueError(f"Expected {layers} blocks of width 256")
+    p = build(rows, extended=extended)
 
     def arr(x):
         return mx.array(x, mx.float32)
@@ -166,16 +183,17 @@ def initialize(model, rows):
     model.tail.head.weight = arr(p["head"])
     for i, b in enumerate(blocks(model)):
         a = b.attention
-        if not i:
+        if i < len(p["attention"]):
             for proj, value in zip(
                 (a.query_proj, a.key_proj, a.value_proj, a.out_proj),
-                p["attention"],
+                p["attention"][i],
                 strict=True,
             ):
                 proj.weight = arr(value)
         else:
             a.out_proj.weight = mx.zeros_like(a.out_proj.weight)
-        sl = slice(i * SLOTS, (i + 1) * SLOTS)
+        j = i + 1 - len(p["attention"])
+        sl = slice(max(0, j) * SLOTS, (j + 1) * SLOTS)
         n = len(p["b1"][sl])
         # Spare features retain random inputs and start with zero output.
         if n:
