@@ -9,7 +9,7 @@ import mlx.core as mx
 import numpy as np
 
 from bench import save
-from count_train import COUNT, train_model
+from count_train import COUNT, RECIPES, ContextConfig, train_model
 from model import LM, Config, evaluate
 from sampling_bench import CANDIDATES, fit_sampled
 from train import METHODS, digest, fit, flat
@@ -48,10 +48,14 @@ def main():
         t.add_argument("--" + arg, type=Path, required=True, nargs="+")
     t.add_argument(
         "--mode",
-        choices=(*METHODS, *CANDIDATES, "count"),
+        choices=(*METHODS, *CANDIDATES, "count", *RECIPES),
         default="full",
     )
-    t.add_argument("--epochs", type=int, help="Defaults to 4 for count, 12 otherwise")
+    t.add_argument(
+        "--epochs",
+        type=int,
+        help="Fixed at 0 for direct and 1 for context. Defaults to 4 for count, 12 otherwise",
+    )
     t.add_argument(
         "--warm",
         type=int,
@@ -76,15 +80,11 @@ def main():
     args = parser.parse_args()
     mx.set_cache_limit(256 * 1024**2)
     if args.action == "train":
-        if args.epochs is None:
-            args.epochs = COUNT.epochs if args.mode == "count" else 12
-        if args.mode == "count" and args.warm is not None:
+        if args.mode in ("count", *RECIPES) and args.warm is not None:
             parser.error("--warm only applies to cache or sampling schedules")
-        if args.warm is None:
-            args.warm = 3
         if not (0 <= args.mix <= 1 and np.isfinite(args.shrink) and args.shrink > 0):
             parser.error("Invalid correction values")
-        if args.mode in (*CANDIDATES, "count") and (
+        if args.mode in (*CANDIDATES, "count", *RECIPES) and (
             args.mix != 0.8 or args.shrink != 4.0
         ):
             parser.error("--mix and --shrink only apply to cache corrections")
@@ -92,15 +92,24 @@ def main():
             parser.error("Use a new output directory")
         if {f.resolve() for f in args.train} & {f.resolve() for f in args.valid}:
             parser.error("Keep validation separate")
-        if args.epochs < 4:
-            parser.error("Use at least four epochs")
-        if not 1 <= args.warm < args.epochs:
-            parser.error("Use 1 <= warm < epochs")
-        cfg = Config(
-            epochs=args.epochs,
-            warm=args.warm,
-            lr=COUNT.lr if args.mode == "count" else Config.lr,
-        )
+        if args.mode in RECIPES:
+            cfg = RECIPES[args.mode]
+            if args.epochs is not None and args.epochs != cfg.epochs:
+                parser.error(f"{args.mode} requires --epochs {cfg.epochs}")
+        else:
+            if args.epochs is None:
+                args.epochs = COUNT.epochs if args.mode == "count" else Config.epochs
+            if args.warm is None:
+                args.warm = Config.warm
+            if args.epochs < 4:
+                parser.error("Use at least four epochs")
+            if not 1 <= args.warm < args.epochs:
+                parser.error("Use 1 <= warm < epochs")
+            cfg = Config(
+                epochs=args.epochs,
+                warm=args.warm,
+                lr=COUNT.lr if args.mode == "count" else Config.lr,
+            )
         val = windows(args.valid, cfg.context)
         x = windows(args.train, cfg.context, val)
         size = min(len(x), args.limit if args.limit is not None else len(x))
@@ -113,7 +122,7 @@ def main():
             f"Training windows {len(x)}, validation {len(val)}, method {method}",
             flush=True,
         )
-        if method == "count":
+        if method in ("count", *RECIPES):
             model, r = train_model(x, val, method, args.seed, cfg, verbose=True)
         elif method in CANDIDATES:
             model, r = fit_sampled(x, val, method, args.seed, cfg, verbose=True)
@@ -136,7 +145,8 @@ def main():
         save(args.out / "run.json", dict(config=asdict(cfg), stats=r))
     else:
         d = json.loads((args.model / "run.json").read_text())
-        cfg = Config(**d["config"])
+        config_type = ContextConfig if d["stats"]["method"] in RECIPES else Config
+        cfg = config_type(**d["config"])
         m = restore(cfg, args.model / "model.safetensors", d["stats"]["final"])
         print(json.dumps(evaluate(m, windows(args.test, cfg.context)), indent=2))
 

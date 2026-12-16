@@ -2,12 +2,14 @@
 
 import hashlib
 import math
+from dataclasses import dataclass
 from time import perf_counter as clock
 
 import mlx.core as mx
 import mlx.optimizers as optim
 import numpy as np
 
+import context_init
 from count_init import initialize
 from model import LM, Config, evaluate, make_update
 from train import digest, flat, validate
@@ -15,9 +17,30 @@ from train import digest, flat, validate
 COUNT = Config(epochs=4, lr=0.00075)
 
 
+@dataclass(frozen=True)
+class ContextConfig:
+    """The dense recipes have no cache schedule or cache warm-up epochs."""
+
+    width: int = Config.width
+    layers: int = Config.layers
+    split: int = Config.split
+    context: int = Config.context
+    batch: int = Config.batch
+    epochs: int = 1
+    lr: float = 2e-6
+
+
+CONTEXT = ContextConfig()
+DIRECT = ContextConfig(epochs=0, lr=0.0)
+RECIPES = {"context": CONTEXT, "direct": DIRECT}
+
+
 def train_model(train, valid, mode, seed, c, verbose=False):
     validate(train, c)
-    if mode not in ("full", "count"):
+    if mode in RECIPES:
+        if c != RECIPES[mode]:
+            raise ValueError("Unexpected context recipe")
+    elif mode not in ("full", "count") or not isinstance(c, Config):
         raise ValueError(mode)
     if (
         not len(valid)
@@ -37,21 +60,30 @@ def train_model(train, valid, mode, seed, c, verbose=False):
     mx.eval(model.parameters())
     initial = digest(flat(model))
     build_s = 0.0
-    if mode == "count":
+    if mode != "full":
         mark = clock()
-        initialize(model, train)
+        initializer = initialize if mode == "count" else context_init.initialize
+        initializer(model, train)
         mx.eval(model.parameters())
         build_s = clock() - mark
-    opt = optim.AdamW(learning_rate=c.lr, weight_decay=0.01, bias_correction=True)
-    opt.init(model.trainable_parameters())
-    mx.eval(opt.state)
-    tile = c.batch // 4
-    grouped = train[rng.permutation(len(train))].reshape(-1, tile, c.context + 1)
     steps = c.epochs * len(train) // c.batch
-    order_hash = hashlib.sha256()
-    update = make_update(model, opt, c.batch)
+    if steps:
+        opt = optim.AdamW(learning_rate=c.lr, weight_decay=0.01, bias_correction=True)
+        opt.init(model.trainable_parameters())
+        mx.eval(opt.state)
+        tile = c.batch // 4
+        grouped = train[rng.permutation(len(train))].reshape(-1, tile, c.context + 1)
+        order_hash = hashlib.sha256()
+        update = make_update(model, opt, c.batch)
     logs = []
     step = 0
+    if not steps:
+        scores = evaluate(model, valid)
+        if not math.isfinite(scores["bpb"]):
+            raise FloatingPointError("Non-finite loss")
+        logs.append(dict(epoch=0, elapsed_s=clock() - start, valid=scores))
+        if verbose:
+            print(mode, 0, round(logs[0]["elapsed_s"], 3), round(scores["bpb"], 4))
     for epoch in range(1, c.epochs + 1):
         losses = []
         for group in rng.permutation(len(grouped)).reshape(-1, 4):
@@ -60,7 +92,7 @@ def train_model(train, valid, mode, seed, c, verbose=False):
             order_hash.update(rows.tobytes())
             lr = (
                 c.lr
-                * min(1.0, step / 8)
+                * (1.0 if mode == "context" else min(1.0, step / 8))
                 * (0.55 + 0.45 * math.cos(math.pi * (step - 1) / max(1, steps - 1)))
             )
             loss = update(mx.array(rows, mx.int32), None, mx.array(lr, mx.float32))

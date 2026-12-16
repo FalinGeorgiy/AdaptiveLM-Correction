@@ -71,19 +71,24 @@ def run(data, out, repeat=False):
     # The repeat reverses treatment order for the last paired seed per split.
     seeds = (674, 684) if repeat else SEEDS
     orders = {str(s): order(s)[::-1] if repeat else order(s) for s in seeds}
+    run_suite(data, out, orders, CONFIGS, split, controls, ["count_protocol.md"])
+
+
+def run_suite(data, out, orders, configs, split_for, make_controls, sources):
+    """Time complete recipes with common data, warm-up, logging and reload checks."""
     inputs = setup(data, out / "base")
     meta = read(out / "base" / "manifest.json")
     for k in ("config", "mix", "shrink"):
         del meta[k]
     meta.update(
         orders=orders,
-        configs={k: asdict(c) for k, c in CONFIGS.items()},
+        configs={k: asdict(c) for k, c in configs.items()},
     )
     for name in (
         "count_init.py",
         "count_train.py",
         "count_bench.py",
-        "count_protocol.md",
+        *sources,
     ):
         meta["sources"][name] = hashlib.sha256((ROOT / name).read_bytes()).hexdigest()
     manifest = out / "manifest.json"
@@ -93,25 +98,25 @@ def run(data, out, repeat=False):
     for folder in ("runs", "weights"):
         (out / folder).mkdir(exist_ok=True)
     d = inputs["a"]
-    for k, c in CONFIGS.items():
-        train_model(
-            d["train"][:64], d["valid"][:32], k, 670, replace(c, epochs=2, warm=1)
-        )
-    for seed in seeds:
-        d = inputs[split(seed)]
-        for mode in orders[str(seed)]:
+    for k, c in configs.items():
+        warm = replace(c, epochs=2, warm=1) if c.epochs > 1 else c
+        train_model(d["train"][:64], d["valid"][:32], k, 670, warm)
+    for key_seed, modes in orders.items():
+        seed = int(key_seed)
+        d = inputs[split_for(seed)]
+        for mode in modes:
             key = f"{seed}-{mode}"
             record = out / "runs" / f"{key}.json"
             path = out / "weights" / f"{key}.safetensors"
             if record.exists() and path.exists():
                 continue
             model, stats = train_model(
-                d["train"], d["valid"], mode, seed, CONFIGS[mode]
+                d["train"], d["valid"], mode, seed, configs[mode]
             )
-            stats.update(split=split(seed), test=evaluate(model, d["test"]))
+            stats.update(split=split_for(seed), test=evaluate(model, d["test"]))
             mx.save_safetensors(str(path), flat(model))
             del model
-            stats["reload_gap"] = check_checkpoint(path, CONFIGS[mode], d, stats)
+            stats["reload_gap"] = check_checkpoint(path, configs[mode], d, stats)
             save(record, stats)
             print(
                 key,
@@ -121,7 +126,7 @@ def run(data, out, repeat=False):
                 round(stats["test"]["accuracy"], 4),
                 flush=True,
             )
-    save(out / "controls.json", {key: controls(d) for key, d in inputs.items()})
+    save(out / "controls.json", {key: make_controls(d) for key, d in inputs.items()})
 
 
 if __name__ == "__main__":
