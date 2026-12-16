@@ -54,7 +54,7 @@ def main():
     t.add_argument(
         "--epochs",
         type=int,
-        help="Fixed at 0 for direct and 1 for context. Defaults to 4 for count, 12 otherwise",
+        help="Fixed at 0 for direct and 1 for context or wide. Defaults to 4 for count, 12 otherwise",
     )
     t.add_argument(
         "--warm",

@@ -32,7 +32,8 @@ class ContextConfig:
 
 CONTEXT = ContextConfig()
 DIRECT = ContextConfig(epochs=0, lr=0.0)
-RECIPES = {"context": CONTEXT, "direct": DIRECT}
+WIDE = ContextConfig(width=768, layers=16, split=10)
+RECIPES = {"context": CONTEXT, "direct": DIRECT, "wide": WIDE}
 
 
 def train_model(train, valid, mode, seed, c, verbose=False):
@@ -62,7 +63,10 @@ def train_model(train, valid, mode, seed, c, verbose=False):
     build_s = 0.0
     if mode != "full":
         mark = clock()
-        initializer = initialize if mode == "count" else context_init.initialize
+        if mode == "wide":
+            from wide_init import initialize as initializer
+        else:
+            initializer = initialize if mode == "count" else context_init.initialize
         initializer(model, train)
         mx.eval(model.parameters())
         build_s = clock() - mark
@@ -92,7 +96,7 @@ def train_model(train, valid, mode, seed, c, verbose=False):
             order_hash.update(rows.tobytes())
             lr = (
                 c.lr
-                * (1.0 if mode == "context" else min(1.0, step / 8))
+                * (1.0 if mode in ("context", "wide") else min(1.0, step / 8))
                 * (0.55 + 0.45 * math.cos(math.pi * (step - 1) / max(1, steps - 1)))
             )
             loss = update(mx.array(rows, mx.int32), None, mx.array(lr, mx.float32))

@@ -9,7 +9,7 @@ import numpy as np
 from context_design import ORDERS, split
 from context_init import indexes, transitions
 from count_bench import CONFIGS, run_suite
-from count_train import RECIPES
+from count_train import CONTEXT, DIRECT
 
 
 def controls(data):
@@ -37,7 +37,15 @@ def run(data, out, require_cuda=False):
         "context_design.py",
         "context_protocol.md",
     ]
-    run_suite(data, out, ORDERS, {**CONFIGS, **RECIPES}, split, controls, names)
+    run_suite(
+        data,
+        out,
+        ORDERS,
+        {**CONFIGS, "context": CONTEXT, "direct": DIRECT},
+        split,
+        controls,
+        names,
+    )
 
 
 if __name__ == "__main__":
