@@ -31,6 +31,8 @@ def rebuild():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != sha:
             raise ValueError(f"Checksum mismatch for {name}")
     commands = {
+        "counts/README.md": ["count_report.py", "counts"],
+        "counts/comparison.svg": ["count_report.py", "counts", "--svg"],
         "results/summary.json": ["analyze.py", "results"],
         "delayed/summary.json": ["analyze.py", "delayed"],
         "sampling/README.md": ["sampling_report.py", "sampling"],

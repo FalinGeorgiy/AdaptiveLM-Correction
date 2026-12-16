@@ -67,13 +67,16 @@ def check_checkpoint(path, c, d, stats):
     return gap
 
 
-def run(data, out):
+def run(data, out, repeat=False):
+    # The repeat reverses treatment order for the last paired seed per split.
+    seeds = (674, 684) if repeat else SEEDS
+    orders = {str(s): order(s)[::-1] if repeat else order(s) for s in seeds}
     inputs = setup(data, out / "base")
     meta = read(out / "base" / "manifest.json")
     for k in ("config", "mix", "shrink"):
         del meta[k]
     meta.update(
-        orders={str(s): order(s) for s in SEEDS},
+        orders=orders,
         configs={k: asdict(c) for k, c in CONFIGS.items()},
     )
     for name in (
@@ -94,9 +97,9 @@ def run(data, out):
         train_model(
             d["train"][:64], d["valid"][:32], k, 670, replace(c, epochs=2, warm=1)
         )
-    for seed in SEEDS:
+    for seed in seeds:
         d = inputs[split(seed)]
-        for mode in order(seed):
+        for mode in orders[str(seed)]:
             key = f"{seed}-{mode}"
             record = out / "runs" / f"{key}.json"
             path = out / "weights" / f"{key}.safetensors"
@@ -125,4 +128,9 @@ if __name__ == "__main__":
     p = argparse.ArgumentParser(description=__doc__)
     p.add_argument("--data", type=Path, required=True)
     p.add_argument("--out", type=Path, required=True)
+    p.add_argument(
+        "--repeat",
+        action="store_true",
+        help="Repeat seeds 674 and 684 in reverse treatment order in a separate directory",
+    )
     run(**vars(p.parse_args()))

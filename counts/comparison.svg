@@ -1,0 +1,69 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="940" height="434" viewBox="0 0 940 434" role="img" aria-labelledby="title desc">
+  <title id="title">Training time and final test loss by split</title>
+  <desc id="desc">The first panel shows median elapsed seconds. The second shows mean test loss, including the table and initialized model before optimization. Lower is better.</desc>
+  <rect x="0" y="0" width="940.00" height="434" fill="#f7faf9" rx="16" />
+  <text x="26" y="38" fill="#142e37" font-family="Arial, sans-serif" font-size="21" font-weight="700">Median training time</text>
+  <text x="26" y="62" fill="#46616c" font-family="Arial, sans-serif" font-size="14" font-weight="400">Seconds per run  /  lower is better</text>
+  <text x="484" y="38" fill="#142e37" font-family="Arial, sans-serif" font-size="21" font-weight="700">Mean test loss</text>
+  <text x="484" y="62" fill="#46616c" font-family="Arial, sans-serif" font-size="14" font-weight="400">Bits per byte  /  lower is better</text>
+  <rect x="21" y="80" width="896.00" height="1" fill="#d4dfdd" rx="4" />
+  <text x="26" y="105" fill="#46616c" font-family="Arial, sans-serif" font-size="13" font-weight="700">SPLIT A</text>
+  <text x="484" y="105" fill="#46616c" font-family="Arial, sans-serif" font-size="13" font-weight="700">SPLIT A</text>
+  <text x="26" y="138" fill="#142e37" font-family="Arial, sans-serif" font-size="14" font-weight="400">Baseline to target</text>
+  <rect x="182" y="127" width="181.00" height="12" fill="#e3ebeb" rx="4" />
+  <rect x="182" y="127" width="181.00" height="12" fill="#385597" rx="4" />
+  <text x="374" y="138" fill="#385597" font-family="Arial, sans-serif" font-size="14" font-weight="700">38.84 s</text>
+  <text x="26" y="163" fill="#142e37" font-family="Arial, sans-serif" font-size="14" font-weight="400">Count, all 4 epochs</text>
+  <rect x="182" y="152" width="181.00" height="12" fill="#e3ebeb" rx="4" />
+  <rect x="182" y="152" width="81.21" height="12" fill="#00735b" rx="4" />
+  <text x="374" y="163" fill="#00735b" font-family="Arial, sans-serif" font-size="14" font-weight="700">17.43 s</text>
+  <text x="26" y="202" fill="#00735b" font-family="Arial, sans-serif" font-size="26" font-weight="700">2.40x</text>
+  <text x="118" y="200" fill="#46616c" font-family="Arial, sans-serif" font-size="14" font-weight="400">median paired ratio</text>
+  <text x="26" y="227" fill="#46616c" font-family="Arial, sans-serif" font-size="14" font-weight="400">4 of 4 pairs passed all four checks.</text>
+  <text x="484" y="138" fill="#142e37" font-family="Arial, sans-serif" font-size="14" font-weight="400">Full, 12 epochs</text>
+  <rect x="634" y="127" width="181.00" height="12" fill="#e3ebeb" rx="4" />
+  <rect x="634" y="127" width="178.38" height="12" fill="#385597" rx="4" />
+  <text x="826" y="138" fill="#385597" font-family="Arial, sans-serif" font-size="14" font-weight="700">3.8733</text>
+  <text x="484" y="166" fill="#142e37" font-family="Arial, sans-serif" font-size="14" font-weight="400">Count, 4 epochs</text>
+  <rect x="634" y="155" width="181.00" height="12" fill="#e3ebeb" rx="4" />
+  <rect x="634" y="155" width="151.09" height="12" fill="#00735b" rx="4" />
+  <text x="826" y="166" fill="#00735b" font-family="Arial, sans-serif" font-size="14" font-weight="700">3.2807</text>
+  <text x="484" y="194" fill="#142e37" font-family="Arial, sans-serif" font-size="14" font-weight="400">Count, 0 updates</text>
+  <rect x="634" y="183" width="181.00" height="12" fill="#e3ebeb" rx="4" />
+  <rect x="634" y="183" width="151.43" height="12" fill="#46616c" rx="4" />
+  <text x="826" y="194" fill="#46616c" font-family="Arial, sans-serif" font-size="14" font-weight="700">3.2880</text>
+  <text x="484" y="222" fill="#142e37" font-family="Arial, sans-serif" font-size="14" font-weight="400">Table alone</text>
+  <rect x="634" y="211" width="181.00" height="12" fill="#e3ebeb" rx="4" />
+  <rect x="634" y="211" width="151.07" height="12" fill="#46616c" rx="4" />
+  <text x="826" y="222" fill="#46616c" font-family="Arial, sans-serif" font-size="14" font-weight="700">3.2803</text>
+  <rect x="21" y="248" width="896.00" height="1" fill="#d4dfdd" rx="4" />
+  <text x="26" y="273" fill="#46616c" font-family="Arial, sans-serif" font-size="13" font-weight="700">SPLIT B</text>
+  <text x="484" y="273" fill="#46616c" font-family="Arial, sans-serif" font-size="13" font-weight="700">SPLIT B</text>
+  <text x="26" y="306" fill="#142e37" font-family="Arial, sans-serif" font-size="14" font-weight="400">Baseline to target</text>
+  <rect x="182" y="295" width="181.00" height="12" fill="#e3ebeb" rx="4" />
+  <rect x="182" y="295" width="137.38" height="12" fill="#385597" rx="4" />
+  <text x="374" y="306" fill="#385597" font-family="Arial, sans-serif" font-size="14" font-weight="700">29.48 s</text>
+  <text x="26" y="331" fill="#142e37" font-family="Arial, sans-serif" font-size="14" font-weight="400">Count, all 4 epochs</text>
+  <rect x="182" y="320" width="181.00" height="12" fill="#e3ebeb" rx="4" />
+  <rect x="182" y="320" width="83.15" height="12" fill="#00735b" rx="4" />
+  <text x="374" y="331" fill="#00735b" font-family="Arial, sans-serif" font-size="14" font-weight="700">17.84 s</text>
+  <text x="26" y="370" fill="#00735b" font-family="Arial, sans-serif" font-size="26" font-weight="700">1.49x</text>
+  <text x="118" y="368" fill="#46616c" font-family="Arial, sans-serif" font-size="14" font-weight="400">median paired ratio</text>
+  <text x="26" y="395" fill="#46616c" font-family="Arial, sans-serif" font-size="14" font-weight="400">4 of 4 pairs passed all four checks.</text>
+  <text x="484" y="306" fill="#142e37" font-family="Arial, sans-serif" font-size="14" font-weight="400">Full, 12 epochs</text>
+  <rect x="634" y="295" width="181.00" height="12" fill="#e3ebeb" rx="4" />
+  <rect x="634" y="295" width="181.00" height="12" fill="#385597" rx="4" />
+  <text x="826" y="306" fill="#385597" font-family="Arial, sans-serif" font-size="14" font-weight="700">3.9301</text>
+  <text x="484" y="334" fill="#142e37" font-family="Arial, sans-serif" font-size="14" font-weight="400">Count, 4 epochs</text>
+  <rect x="634" y="323" width="181.00" height="12" fill="#e3ebeb" rx="4" />
+  <rect x="634" y="323" width="158.57" height="12" fill="#00735b" rx="4" />
+  <text x="826" y="334" fill="#00735b" font-family="Arial, sans-serif" font-size="14" font-weight="700">3.4430</text>
+  <text x="484" y="362" fill="#142e37" font-family="Arial, sans-serif" font-size="14" font-weight="400">Count, 0 updates</text>
+  <rect x="634" y="351" width="181.00" height="12" fill="#e3ebeb" rx="4" />
+  <rect x="634" y="351" width="155.60" height="12" fill="#46616c" rx="4" />
+  <text x="826" y="362" fill="#46616c" font-family="Arial, sans-serif" font-size="14" font-weight="700">3.3785</text>
+  <text x="484" y="390" fill="#142e37" font-family="Arial, sans-serif" font-size="14" font-weight="400">Table alone</text>
+  <rect x="634" y="379" width="181.00" height="12" fill="#e3ebeb" rx="4" />
+  <rect x="634" y="379" width="155.21" height="12" fill="#46616c" rx="4" />
+  <text x="826" y="390" fill="#46616c" font-family="Arial, sans-serif" font-size="14" font-weight="700">3.3701</text>
+</svg>
