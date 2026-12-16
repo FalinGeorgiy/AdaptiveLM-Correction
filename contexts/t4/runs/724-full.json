@@ -1,0 +1,152 @@
+{
+  "seed": 724,
+  "method": "full",
+  "base_init": "1a3565a19412733cf859c262c3dff2c093e6305988e30dadedfa4aad0218e687",
+  "final": "59879891c6476d8f23e90054f47e497ff430955a43b1ebf9733142846010ea69",
+  "parameters": 1268736,
+  "steps": 96,
+  "elapsed_s": 2.653895491000071,
+  "build_s": 0.0,
+  "peak_mlx_bytes": 721681832,
+  "epochs": [
+    {
+      "epoch": 1,
+      "elapsed_s": 0.2923592910000252,
+      "train_nll": 4.775379836559296,
+      "valid": {
+        "bpb": 5.746379723671841,
+        "accuracy": 0.16438802083333334,
+        "tokens": 12288
+      },
+      "order": "68a6a75bba014c2ac51c6a15c21ce37144989326ef491015dc86890bed8ce82e"
+    },
+    {
+      "epoch": 2,
+      "elapsed_s": 0.5133427230000507,
+      "train_nll": 3.6158279478549957,
+      "valid": {
+        "bpb": 4.865040182782706,
+        "accuracy": 0.22859700520833334,
+        "tokens": 12288
+      },
+      "order": "1df09d1f49a787cbd8f4f2fca9c9e1fd1bbe3966d0086b579453a4e1d155f8f5"
+    },
+    {
+      "epoch": 3,
+      "elapsed_s": 0.7253690030000826,
+      "train_nll": 3.124672770500183,
+      "valid": {
+        "bpb": 4.493008115021982,
+        "accuracy": 0.2676595052083333,
+        "tokens": 12288
+      },
+      "order": "26a1ca215fca4825978e6bb30cf4c4b27c579841e3f448d4bb221a4e762283cd"
+    },
+    {
+      "epoch": 4,
+      "elapsed_s": 0.9378864390000672,
+      "train_nll": 2.824880450963974,
+      "valid": {
+        "bpb": 4.34212372249152,
+        "accuracy": 0.2705078125,
+        "tokens": 12288
+      },
+      "order": "57479884d96827ec32fb4f3db101cc38e54d8aef7886fbd9bc495175dca29d99"
+    },
+    {
+      "epoch": 5,
+      "elapsed_s": 1.150435815000037,
+      "train_nll": 2.654019981622696,
+      "valid": {
+        "bpb": 4.252512276914554,
+        "accuracy": 0.2788899739583333,
+        "tokens": 12288
+      },
+      "order": "1856e5904937c26650540ea422bd196075647f0726ba83ddf40af45205ebe078"
+    },
+    {
+      "epoch": 6,
+      "elapsed_s": 1.3632006990000036,
+      "train_nll": 2.534924030303955,
+      "valid": {
+        "bpb": 4.213802880478755,
+        "accuracy": 0.2853190104166667,
+        "tokens": 12288
+      },
+      "order": "7be6e3036073ab2e3b6daa85fc97101c1ffadc3321bfeb2f17b8fa9542c7f550"
+    },
+    {
+      "epoch": 7,
+      "elapsed_s": 1.576797713000019,
+      "train_nll": 2.44299778342247,
+      "valid": {
+        "bpb": 4.19163638057435,
+        "accuracy": 0.2941080729166667,
+        "tokens": 12288
+      },
+      "order": "5bfc8f7fe739e3db8496ce0c6d1ab1f220553ed374765d0a36bf875faa14416d"
+    },
+    {
+      "epoch": 8,
+      "elapsed_s": 1.790857373000108,
+      "train_nll": 2.36784628033638,
+      "valid": {
+        "bpb": 4.183736070869215,
+        "accuracy": 0.2889811197916667,
+        "tokens": 12288
+      },
+      "order": "665c8132d6cd697d2170b0a663d5532a78e4dc607a4b0bc65966bb284cddf3e8"
+    },
+    {
+      "epoch": 9,
+      "elapsed_s": 2.009090459000049,
+      "train_nll": 2.3087023198604584,
+      "valid": {
+        "bpb": 4.194318965962508,
+        "accuracy": 0.2902018229166667,
+        "tokens": 12288
+      },
+      "order": "b1317f836e0ff9bf390fa5f4008a8fbcb20b6789f75e4f4531d27ddf10ca10a0"
+    },
+    {
+      "epoch": 10,
+      "elapsed_s": 2.2228625920000695,
+      "train_nll": 2.2581555247306824,
+      "valid": {
+        "bpb": 4.1848607227507575,
+        "accuracy": 0.2896321614583333,
+        "tokens": 12288
+      },
+      "order": "be45e34e629862add94b68fe80c5bee6764c206fe90566c565150ed14e267b08"
+    },
+    {
+      "epoch": 11,
+      "elapsed_s": 2.4389075230000117,
+      "train_nll": 2.2203139662742615,
+      "valid": {
+        "bpb": 4.177904253833558,
+        "accuracy": 0.2941080729166667,
+        "tokens": 12288
+      },
+      "order": "46075dde5b1758c1625ce80db73f38345a17e4045578093c1a54443fbf86f494"
+    },
+    {
+      "epoch": 12,
+      "elapsed_s": 2.6537079010000753,
+      "train_nll": 2.1906765699386597,
+      "valid": {
+        "bpb": 4.195504041082053,
+        "accuracy": 0.291748046875,
+        "tokens": 12288
+      },
+      "order": "91a0c578196d22546074cfc5072defddc3a599cf5105f547f628fa1cbe5074e6"
+    }
+  ],
+  "split": "b",
+  "test": {
+    "bpb": 3.9511550463371443,
+    "accuracy": 0.3123779296875,
+    "tokens": 16384
+  },
+  "reload_gap": 0.0
+}

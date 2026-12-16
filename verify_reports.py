@@ -31,6 +31,10 @@ def rebuild():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != sha:
             raise ValueError(f"Checksum mismatch for {name}")
     commands = {
+        "contexts/t4/README.md": ["context_report.py", "contexts/t4"],
+        "contexts/m1/README.md": ["context_report.py", "contexts/m1"],
+        "contexts/wide/README.md": ["context_report.py", "contexts/wide", "--wide"],
+        "contexts/transfer.md": ["transfer_report.py", "contexts"],
         "counts/README.md": ["count_report.py", "counts"],
         "counts/comparison.svg": ["count_report.py", "counts", "--svg"],
         "results/summary.json": ["analyze.py", "results"],

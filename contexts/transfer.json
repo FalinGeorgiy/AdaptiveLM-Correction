@@ -1,0 +1,195 @@
+{
+  "metadata": {
+    "model": "Qwen/Qwen2.5-Coder-1.5B",
+    "revision": "df3ce67c0e24480f20468b6ef2894622d69eb73b",
+    "hardware": "Tesla T4",
+    "parameters": 1543714304,
+    "dtype": "torch.float16",
+    "python": "3.13.18",
+    "torch": "2.14.1+cu130",
+    "transformers": "5.24.1",
+    "numpy": "2.4.6",
+    "script_sha256": "f500f6be2ac866e4d17e49f1b4f4af4b18658b293a7e59b311d806915efb33ea"
+  },
+  "selected": 0.2,
+  "splits": {
+    "a": {
+      "valid": [
+        {
+          "mix": 0.0,
+          "tokens": 3914,
+          "matched": 1584,
+          "bits_per_token": 3.705919982515816,
+          "accuracy": 0.5053653551354114,
+          "correct": 1978
+        },
+        {
+          "mix": 0.05,
+          "tokens": 3914,
+          "matched": 1584,
+          "bits_per_token": 3.6367563918888424,
+          "accuracy": 0.50613183444047,
+          "correct": 1981
+        },
+        {
+          "mix": 0.1,
+          "tokens": 3914,
+          "matched": 1584,
+          "bits_per_token": 3.6231703413639273,
+          "accuracy": 0.5068983137455289,
+          "correct": 1984
+        },
+        {
+          "mix": 0.2,
+          "tokens": 3914,
+          "matched": 1584,
+          "bits_per_token": 3.611850073946266,
+          "accuracy": 0.5102197240674502,
+          "correct": 1997
+        },
+        {
+          "mix": 0.4,
+          "tokens": 3914,
+          "matched": 1584,
+          "bits_per_token": 3.6130308875358548,
+          "accuracy": 0.510986203372509,
+          "correct": 2000
+        },
+        {
+          "mix": 0.8,
+          "tokens": 3914,
+          "matched": 1584,
+          "bits_per_token": 3.6658991290798033,
+          "accuracy": 0.5079202861522739,
+          "correct": 1988
+        }
+      ],
+      "skipped": {
+        "train": 1,
+        "valid": 0,
+        "test": 0
+      },
+      "contexts": 2314,
+      "datasets": {
+        "train": "eb53d132cf0298e7d8252ccee3b02050fe219de6000033600c76afbfb3f06fb1",
+        "valid": "11dba71777bb3b1fcf0d783b5ae1972bb7b3cf1977c546ac4b7081ffe5cb834d",
+        "test": "14b9dcf5f4f2099a6234956f1a5c1266be67253ace7f1752b713d17afad85402"
+      },
+      "test": [
+        {
+          "mix": 0.0,
+          "tokens": 5377,
+          "matched": 2125,
+          "bits_per_token": 3.5492400931521337,
+          "accuracy": 0.5283615398921332,
+          "correct": 2841
+        },
+        {
+          "mix": 0.1,
+          "tokens": 5377,
+          "matched": 2125,
+          "bits_per_token": 3.4618740669485253,
+          "accuracy": 0.5318951087967267,
+          "correct": 2860
+        },
+        {
+          "mix": 0.2,
+          "tokens": 5377,
+          "matched": 2125,
+          "bits_per_token": 3.4487122528140435,
+          "accuracy": 0.5363585642551608,
+          "correct": 2884
+        }
+      ]
+    },
+    "b": {
+      "valid": [
+        {
+          "mix": 0.0,
+          "tokens": 4255,
+          "matched": 1420,
+          "bits_per_token": 3.7659849429989216,
+          "accuracy": 0.49776733254994127,
+          "correct": 2118
+        },
+        {
+          "mix": 0.05,
+          "tokens": 4255,
+          "matched": 1420,
+          "bits_per_token": 3.7301052314438263,
+          "accuracy": 0.4982373678025852,
+          "correct": 2120
+        },
+        {
+          "mix": 0.1,
+          "tokens": 4255,
+          "matched": 1420,
+          "bits_per_token": 3.7260473990301906,
+          "accuracy": 0.4989424206815511,
+          "correct": 2123
+        },
+        {
+          "mix": 0.2,
+          "tokens": 4255,
+          "matched": 1420,
+          "bits_per_token": 3.727591283530405,
+          "accuracy": 0.5010575793184489,
+          "correct": 2132
+        },
+        {
+          "mix": 0.4,
+          "tokens": 4255,
+          "matched": 1420,
+          "bits_per_token": 3.7459129857778075,
+          "accuracy": 0.5036427732079906,
+          "correct": 2143
+        },
+        {
+          "mix": 0.8,
+          "tokens": 4255,
+          "matched": 1420,
+          "bits_per_token": 3.82184510889189,
+          "accuracy": 0.4963572267920094,
+          "correct": 2112
+        }
+      ],
+      "skipped": {
+        "train": 0,
+        "valid": 0,
+        "test": 0
+      },
+      "contexts": 2772,
+      "datasets": {
+        "train": "fea7fd92e33a1a12a39a1c39fc0f2ce5b3ad0fdf17ac13fa3e2c4c11d097667b",
+        "valid": "f41b278f622a0f3ef01f23d6e8327e41cacb5800f6a8d4df718ba76fc9c6ba99",
+        "test": "e28f70141bf01001ae55a1abc5f4ac7841a8404658063ec8894825b079d715ca"
+      },
+      "test": [
+        {
+          "mix": 0.0,
+          "tokens": 5107,
+          "matched": 1821,
+          "bits_per_token": 4.193429705473501,
+          "accuracy": 0.47640493440375953,
+          "correct": 2433
+        },
+        {
+          "mix": 0.1,
+          "tokens": 5107,
+          "matched": 1821,
+          "bits_per_token": 4.133045249592208,
+          "accuracy": 0.47797141178774233,
+          "correct": 2441
+        },
+        {
+          "mix": 0.2,
+          "tokens": 5107,
+          "matched": 1821,
+          "bits_per_token": 4.124160804265083,
+          "accuracy": 0.4805169375367143,
+          "correct": 2454
+        }
+      ]
+    }
+  }
+}

@@ -2,85 +2,98 @@
 
 [![Verify](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/actions/workflows/verify.yml/badge.svg)](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/actions/workflows/verify.yml)
 [![License](https://img.shields.io/badge/license-MIT-18745e)](LICENSE)
+[![Run the experiments in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/colab.ipynb)
 
-How much training time can a small Transformer save if its first weights already encode common byte sequences? This repository contains an MLX implementation, a paired benchmark and the logs needed to check the results offline. All models learn from source code without teacher outputs or pretrained weights.
+Can a Transformer start with useful predictions before the first gradient update? This project estimates short byte sequences from training files and encodes them in ordinary attention, feed-forward and output weights. You can save the result immediately or continue training with full gradients. The checkpoint needs no lookup table.
 
-**On the two code splits tested here, the four-epoch recipe reached better held-out quality in less time in all eight pairs.** The median paired time ratio was **2.40× on A** and **1.49× on B**. The baseline uses the same 1.27M-parameter architecture with random initialization. The new recipe includes a pass over training data to set the initial weights, uses a lower learning rate and takes 32 optimizer steps instead of 96.
+**One epoch beat the previous four-epoch recipe on both C/C++ splits.** In 16 paired comparisons on two devices, the new 1.27M-parameter recipe took less time, reduced test loss and improved next-byte accuracy. The gain comes from a better starting point and fewer optimizer steps. Counting and weight construction are included in every timing.
 
-![Time to target and test loss on both splits, including statistical controls](counts/comparison.svg)
+## Measured results
 
-[Results by seed](counts/README.md) · [Study plan](count_protocol.md) · [Implementation](count_init.py) · [Earlier experiments](EXPERIMENTS.md)
+| GPU | Split | Previous → new steps | Median paired speedup | Test bits per byte ↓ | Next-byte accuracy ↑ |
+|---|---|---:|---:|---:|---:|
+| [Tesla T4](contexts/t4/README.md) | A | 32 → 8 | **2.87×** | 3.2741 → 3.0302 | 46.54% → 51.25% |
+| Tesla T4 | B | 32 → 8 | **2.57×** | 3.4388 → 3.1518 | 42.75% → 47.94% |
+| [Apple M1](contexts/m1/README.md) | A | 32 → 8 | **3.65×** | 3.2752 → 3.0302 | 46.59% → 51.25% |
+| Apple M1 | B | 32 → 8 | **4.01×** | 3.4365 → 3.1518 | 42.66% → 47.94% |
 
-## Read the result
+Each row uses four seeds. We divide the previous recipe's full time by the new recipe's full time within each seed, then take the median. Quality scores are means. A win also requires final validation loss at or below the best reference epoch. See the [study plan](context_protocol.md), [implementation](context_init.py) and [raw records](contexts/).
 
-The timer charges the candidate all four epochs, including count collection, weight construction and validation. The baseline gets credit for its first validation score within 0.03 bits per byte (BPB) of its own best. We calculate each ratio within a seed, then take the median. For quality, each candidate must match or beat the baseline's **best validation BPB** and its **final test BPB and accuracy** with zero tolerance.
+**How much did training add?** On the T4, direct weight construction with zero optimizer updates took 0.125 s on A and 0.130 s on B, including validation. It reached 50.87% and 47.97% accuracy. The uncompressed table alone reached 51.29% and 48.30% and had the lowest test loss on both splits. For short-context prediction on these files, that table is a strong baseline. The network is useful when further gradient training or a standard checkpoint matters.
 
-| Split | Test BPB, full → count ↓ | Next-byte accuracy, full → count ↑ | Strict wins |
-|---|---:|---:|---:|
-| A | 3.8733 → 3.2807 | 32.88% → 46.41% | 4/4 |
-| B | 3.9301 → 3.4430 | 31.51% → 42.78% | 4/4 |
+### Scaling and transfer
 
-**The count table explains much of the gain.** Even before optimization, the initialized network beat the trained random baseline on these files. The standalone table had slightly lower test loss than the trained count model on A and a clearer advantage on B (3.3701 vs. 3.4430 BPB). The trained network had higher top-1 accuracy on both splits. For a task judged only on BPB here, the table is a strong, inexpensive alternative.
+- **[113.85M parameters, trained from scratch](contexts/wide/README.md).** The 16-block network took 11.19 s on A and 11.45 s on B after statistical initialization. Time ratios against the random baseline's first near-best validation epoch were 9.14× and 9.08×. At eight updates the random start was faster per run. It took more epochs to reach its own target. This [pilot](wide_protocol.md) used only one pair per split and different learning rates.
+- **[Qwen2.5-Coder-1.5B, frozen weights](contexts/transfer.md).** An external token table improved next-token accuracy from 52.84% to 53.64% on A and from 47.64% to 48.05% on B. This [separate experiment](pretrained_protocol.md) measures inference quality. It uses a different tokenizer, requires a table at inference and provides no evidence of faster pretraining.
 
-These results concern training to a quality target on one Apple M1. They do not establish that each optimizer step runs faster. Both small splits contain C and C++ source from Lua and fmt, with 32,768 training targets per epoch. They were used during development. Seeds change the order and initial weights, not the projects. The benchmark does not measure large-model scaling or the correctness of generated code.
+**Scope.** Both small splits contain Lua and fmt source code, with 32,768 training targets per epoch. They were used during development. Seeds vary initialization and order on the same files. No trial evaluates functional code correctness, long-context reasoning or the cost of training a production LLM. No training step uses a teacher model or synthetic teacher labels.
 
-## Check the evidence without a GPU
+## Try it
 
-Clone the repository and rebuild the reports with Python 3.10 or later. These commands use only the standard library. The recorded data is already in the repository.
+[Open the GPU notebook in Colab](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/colab.ipynb) and select a T4 runtime. The compact benchmark runs by default. Larger studies are optional. The notebook uses temporary runtime storage and exports metrics only.
+
+To check the published results offline with Python 3.10 or later, use the standard library alone.
 
 ```sh
 git clone https://github.com/FalinGeorgiy/AdaptiveLM-Correction.git
 cd AdaptiveLM-Correction
 python3 verify_reports.py
-python3 count_report.py counts --json > comparison.json
+python3 context_report.py contexts/t4 --json > comparison.json
 ```
 
-## Train a model on Apple silicon
+### Train on local files
 
-The measured environment used Python 3.12, MLX 0.32.5 and NumPy 2.5.5. The download command checks both source archive hashes. You can substitute separate local files for training, validation and testing.
+Use Python 3.12 on Apple silicon. On a compatible Linux GPU, install the matching [MLX CUDA extra](https://ml-explore.github.io/mlx/build/html/install.html#cuda) alongside the pinned requirements.
 
 ```sh
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python corpus.py --data data --download
-python local.py train --mode count --limit 256 \
+python local.py train --mode context --limit 256 \
   --train data/train/lua/lstrlib.c data/train/fmt/format-test.cc \
   --valid data/valid/lua/ltablib.c --out example
 python local.py evaluate --model example --test data/test/lua/lutf8lib.c
 ```
 
-The example shows the CLI on a few files. The published benchmark uses different, balanced windows. Choose a new output directory for each run. Training writes `model.safetensors` and `run.json`. The usual model loader only needs those files. Mode `count` defaults to four epochs. The CLI keeps `full` as its default for other datasets. Use the paired benchmark below for timing.
+Use distinct files for train, validation and test. Each run writes `model.safetensors` and `run.json` in a new directory. This short example uses different windows from the benchmark.
 
-## How the initialization works
+| Mode | Initialization | Default epochs |
+|---|---|---:|
+| `direct` | Three-byte counts | 0 |
+| `context` | Three-byte counts | 1 |
+| `wide` | Three-byte counts expanded into 16 blocks | 1 |
+| `count` | Previous two-byte method | 4 |
+| `full` | Random, CLI default | 12 |
 
-1. **Count transitions inside training windows.** Keep 87 frequent input bytes and an extra class for the rest. Output probabilities still cover all 256 byte values. Smooth each conditional distribution with its shorter-context distribution.
-2. **Read the previous byte.** The first attention head uses positional queries rotated back by one position. A causal mask prevents looking ahead. The first position has a special marker that suppresses two-byte contexts.
-3. **Encode frequent contexts.** The first feed-forward layer has 512 units. Of these, 88 select the current byte class and 424 select frequent pairs. The pair units apply corrections to the shorter-context representation.
-4. **Initialize the readout.** A truncated singular value decomposition factors the centered log probabilities into hidden states and output weights. An unused readout direction equalizes the state norms for LayerNorm. The remaining residual blocks start as identity mappings. All weights are trainable.
+## How the three-byte initialization works
 
-The implementation targets this repository's 128-wide, 128-position byte model with four attention heads. Counts are temporary. The network uses the same [forward pass](model.py), parameter shapes and checkpoint format as the baseline. No lookup table accompanies the trained model.
+1. **Estimate conditional probabilities.** Keep 87 frequent input bytes and one shared class for the rest. Preserve all 256 output bytes. Smooth each conditional distribution with its shorter suffix. Counts never cross window boundaries.
+2. **Spend limited capacity on useful contexts.** Estimate how much better a context predicts its next byte than its shorter suffix. Remove one matching occurrence from the longer context while keeping the parent estimate fixed. Rank by summed log-probability gain.
+3. **Encode the selected contexts.** Attention heads read the previous two positions. Markers suppress missing history at row starts. Across six feed-forward blocks, 88 units select single classes, 936 select pairs and 2,048 select triples. Each longer context adds the difference from its shorter representation.
+4. **Build the output weights.** Project the centered log probabilities onto 87 directions. A final unused direction equalizes hidden-state norms for LayerNorm. The [standard forward pass](model.py) and checkpoint schema stay unchanged.
 
-## Reproduce the benchmark
+## Reproduce the experiments
 
-After preparing the environment and data, run the following from the repository root. Runs resume from completed files in their output directories. Use new directories if the code or inputs change.
+After preparing the environment and data, run each benchmark in a fresh directory. Add `--require-cuda` to enforce NVIDIA execution. Each study records its environment, data fingerprints, source hashes and timing logs.
 
 ```sh
 python -m unittest discover -v
-python count_bench.py --data data --out reproduction/counts
-python count_bench.py --data data --out reproduction/counts/repeat --repeat
-python count_report.py reproduction/counts > reproduction/counts/README.md
-python count_report.py reproduction/counts --svg > reproduction/counts/comparison.svg
+python context_bench.py --data data --out reproduction/compact
+python context_report.py reproduction/compact
+python wide_bench.py --data data --out reproduction/wide
+python context_report.py reproduction/wide --wide
 ```
 
-[The measured revision](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/7d57dcc5308fe91e0f6c32e0244cad2065dd49d4) predates the reverse-order repeat option and a guard against a zero norm on perfectly uniform input. The guard produced byte-identical initialization arrays on both published splits. The [manifest](counts/manifest.json) records the source hashes at measurement time.
+The measured revisions were [6ff7733 for compact](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/6ff77334c8ebce2dfb87a2538b13856b83fdf7b8), [d9b1014 for wide](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/d9b10140b81018be49a3eb9aa575449ec3da7e2b) and [421aac6 for frozen transfer](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/421aac68e22d37a8bb5a32b9bea1caa797f2f446). The notebook checks out each revision before measuring. The T4 runs used a Colab GPU. The M1 ran on battery during interactive browser use. Load varied, and absolute wall times should be interpreted accordingly. We retained all measured trials.
 
-Device load varied during the main experiment. A local CPU test ran alongside part of it and the laptop switched to battery power near the end. We retained all runs. The [separate timing check](counts/README.md#separate-timing-check) repeats the last seed from each split in reverse order without simultaneous local tests. These additional pairs passed at 2.10× on A and 2.23× on B. They do not enter the main medians.
+For the optional frozen check, run `python pretrained.py --data data --out reproduction/transfer.json` in a separate CUDA PyTorch environment with Transformers. The [recorded versions](contexts/transfer.json) include PyTorch 2.14.1+cu130 and Transformers 5.24.1. Only the public safetensors checkpoint and tokenizer files are required.
 
-## Other experiments
+## Earlier experiments
 
+- [Two-byte count initialization](counts/README.md) compared a four-epoch start with ordinary training. The [protocol](count_protocol.md) and reverse-order controls are preserved.
 - [Cached activations and approximate gradients](EXPERIMENTS.md) reduced gradient error but missed the consistent time-to-quality criterion.
-- [Balanced batch sampling](sampling/README.md) used fewer training positions. It helped on one split and slowed the other.
+- [Balanced batch sampling](sampling/README.md) helped on one split and slowed the other.
 - [Contributing](CONTRIBUTING.md) explains how to check changes and report another workload.
 
-The code uses the [MIT License](LICENSE). Lua and fmt sources are downloaded separately and retain their upstream licenses.
+The code uses the [MIT License](LICENSE). Lua, fmt and the optional pretrained model are obtained separately and retain their upstream licenses.

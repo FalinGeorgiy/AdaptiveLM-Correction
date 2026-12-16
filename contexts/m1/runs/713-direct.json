@@ -1,0 +1,29 @@
+{
+  "seed": 713,
+  "method": "direct",
+  "base_init": "2f72944835e2eeef657ff3a536d18ae1f9cdd47d71b14f4c29a361f18c9b6b2a",
+  "final": "dd1b954348e0f561840ec873b8464c396f32ea488e52d6e0aab3fab25ab5b4f2",
+  "parameters": 1268736,
+  "steps": 0,
+  "elapsed_s": 0.5724978329963051,
+  "build_s": 0.36012375002610497,
+  "peak_mlx_bytes": 225598036,
+  "epochs": [
+    {
+      "epoch": 0,
+      "elapsed_s": 0.5721727499912959,
+      "valid": {
+        "bpb": 2.811030516299877,
+        "accuracy": 0.5263671875,
+        "tokens": 12288
+      }
+    }
+  ],
+  "split": "a",
+  "test": {
+    "bpb": 3.0327807614112117,
+    "accuracy": 0.508544921875,
+    "tokens": 16384
+  },
+  "reload_gap": 0.0
+}
