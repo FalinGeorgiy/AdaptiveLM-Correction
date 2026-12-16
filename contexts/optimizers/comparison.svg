@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="486" viewBox="0 0 1080 486" role="img" aria-labelledby="title detail">
+<title id="title">AdamW and Muon after eight updates</title>
+<desc id="detail">Two code splits with two paired seeds each. Bars start at zero and use separate scales by metric. See the report for the underlying data.</desc>
+<rect width="1080" height="486" fill="#fafbfc" rx="14"/>
+<g font-family="system-ui, sans-serif" style="font-variant-numeric:tabular-nums">
+<text x="30" y="40" font-size="27" fill="#142738" font-weight="700">What changes after eight updates?</text>
+<text x="30" y="70" font-size="16" fill="#536778" font-weight="500">113.85M parameters    /    Tesla T4    /    32,768 training targets    /    2 seeds per split</text>
+<text x="30" y="113" font-size="16" fill="#536778" font-weight="600">Start + optimizer</text>
+<text x="292" y="113" font-size="16" fill="#536778" font-weight="600">Accuracy ↑</text>
+<text x="552" y="113" font-size="16" fill="#536778" font-weight="600">Bits per byte ↓</text>
+<text x="812" y="113" font-size="16" fill="#536778" font-weight="600">Fit time ↓</text>
+<path d="M30 126H1050" stroke="#c8d6dd"/>
+<text x="30" y="163" font-size="18" fill="#142738" font-weight="700">A</text>
+<text x="61" y="163" font-size="16" fill="#142738" font-weight="500">Random + AdamW</text>
+<rect x="292" y="152" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="292" y="152" width="30.73" height="10" rx="3" fill="#436298"/>
+<text x="453" y="163" font-size="15" fill="#436298" font-weight="650">10.17%</text>
+<rect x="552" y="152" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="552" y="152" width="29.88" height="10" rx="3" fill="#436298"/>
+<text x="713" y="163" font-size="15" fill="#436298" font-weight="650">6.054</text>
+<rect x="812" y="152" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="812" y="152" width="96.90" height="10" rx="3" fill="#436298"/>
+<text x="973" y="163" font-size="15" fill="#436298" font-weight="650">12.32 s</text>
+<text x="61" y="196" font-size="16" fill="#142738" font-weight="500">AdaptiveLM + AdamW</text>
+<rect x="292" y="185" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="292" y="185" width="12.11" height="10" rx="3" fill="#00695c"/>
+<text x="453" y="196" font-size="15" fill="#00695c" font-weight="650">4.01%</text>
+<rect x="552" y="185" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="552" y="185" width="143.60" height="10" rx="3" fill="#00695c"/>
+<text x="713" y="196" font-size="15" fill="#00695c" font-weight="650">29.101</text>
+<rect x="812" y="185" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="812" y="185" width="93.30" height="10" rx="3" fill="#00695c"/>
+<text x="973" y="196" font-size="15" fill="#00695c" font-weight="650">11.86 s</text>
+<text x="61" y="229" font-size="16" fill="#142738" font-weight="500">Random + Muon</text>
+<rect x="292" y="218" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="292" y="218" width="48.98" height="10" rx="3" fill="#436298"/>
+<text x="453" y="229" font-size="15" fill="#436298" font-weight="650">16.22%</text>
+<rect x="552" y="218" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="552" y="218" width="26.96" height="10" rx="3" fill="#436298"/>
+<text x="713" y="229" font-size="15" fill="#436298" font-weight="650">5.464</text>
+<rect x="812" y="218" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="812" y="218" width="145.85" height="10" rx="3" fill="#436298"/>
+<text x="973" y="229" font-size="15" fill="#436298" font-weight="650">18.54 s</text>
+<text x="61" y="262" font-size="16" fill="#142738" font-weight="500">AdaptiveLM + Muon</text>
+<rect x="292" y="251" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="292" y="251" width="141.98" height="10" rx="3" fill="#00695c"/>
+<text x="453" y="262" font-size="15" fill="#00695c" font-weight="650">47.01%</text>
+<rect x="552" y="251" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="552" y="251" width="25.93" height="10" rx="3" fill="#00695c"/>
+<text x="713" y="262" font-size="15" fill="#00695c" font-weight="650">5.254</text>
+<rect x="812" y="251" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="812" y="251" width="139.99" height="10" rx="3" fill="#00695c"/>
+<text x="973" y="262" font-size="15" fill="#00695c" font-weight="650">17.80 s</text>
+<path d="M30 278H1050" stroke="#c8d6dd"/>
+<text x="30" y="315" font-size="18" fill="#142738" font-weight="700">B</text>
+<text x="61" y="315" font-size="16" fill="#142738" font-weight="500">Random + AdamW</text>
+<rect x="292" y="304" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="292" y="304" width="15.93" height="10" rx="3" fill="#436298"/>
+<text x="453" y="315" font-size="15" fill="#436298" font-weight="650">5.28%</text>
+<rect x="552" y="304" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="552" y="304" width="30.48" height="10" rx="3" fill="#436298"/>
+<text x="713" y="315" font-size="15" fill="#436298" font-weight="650">6.176</text>
+<rect x="812" y="304" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="812" y="304" width="99.27" height="10" rx="3" fill="#436298"/>
+<text x="973" y="315" font-size="15" fill="#436298" font-weight="650">12.62 s</text>
+<text x="61" y="348" font-size="16" fill="#142738" font-weight="500">AdaptiveLM + AdamW</text>
+<rect x="292" y="337" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="292" y="337" width="14.17" height="10" rx="3" fill="#00695c"/>
+<text x="453" y="348" font-size="15" fill="#00695c" font-weight="650">4.69%</text>
+<rect x="552" y="337" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="552" y="337" width="150.65" height="10" rx="3" fill="#00695c"/>
+<text x="713" y="348" font-size="15" fill="#00695c" font-weight="650">30.530</text>
+<rect x="812" y="337" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="812" y="337" width="99.58" height="10" rx="3" fill="#00695c"/>
+<text x="973" y="348" font-size="15" fill="#00695c" font-weight="650">12.66 s</text>
+<text x="61" y="381" font-size="16" fill="#142738" font-weight="500">Random + Muon</text>
+<rect x="292" y="370" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="292" y="370" width="49.89" height="10" rx="3" fill="#436298"/>
+<text x="453" y="381" font-size="15" fill="#436298" font-weight="650">16.52%</text>
+<rect x="552" y="370" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="552" y="370" width="26.59" height="10" rx="3" fill="#436298"/>
+<text x="713" y="381" font-size="15" fill="#436298" font-weight="650">5.388</text>
+<rect x="812" y="370" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="812" y="370" width="150.53" height="10" rx="3" fill="#436298"/>
+<text x="973" y="381" font-size="15" fill="#436298" font-weight="650">19.14 s</text>
+<text x="61" y="414" font-size="16" fill="#142738" font-weight="500">AdaptiveLM + Muon</text>
+<rect x="292" y="403" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="292" y="403" width="135.15" height="10" rx="3" fill="#00695c"/>
+<text x="453" y="414" font-size="15" fill="#00695c" font-weight="650">44.75%</text>
+<rect x="552" y="403" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="552" y="403" width="26.38" height="10" rx="3" fill="#00695c"/>
+<text x="713" y="414" font-size="15" fill="#00695c" font-weight="650">5.346</text>
+<rect x="812" y="403" width="151" height="10" rx="3" fill="#e1e9ee"/>
+<rect x="812" y="403" width="147.31" height="10" rx="3" fill="#00695c"/>
+<text x="973" y="414" font-size="15" fill="#00695c" font-weight="650">18.73 s</text>
+<text x="30" y="462" font-size="15" fill="#536778" font-weight="500">Test scores are means. Time includes initialization and validation. Muon uses AdamW outside hidden matrices.</text>
+</g>
+</svg>

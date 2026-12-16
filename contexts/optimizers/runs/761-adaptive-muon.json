@@ -1,0 +1,32 @@
+{
+  "seed": 761,
+  "method": "adaptive-muon",
+  "base_init": "64ba52b49ca5f3b1966d7a695662ab9dadc83e946dca0675711495d83a3f54d1",
+  "start": "15589e888fea7da9964930ca40c66cc61cbe18234a3c4f5944bd574f20e581d9",
+  "final": "d13992cf1ed8d09e66bad7cfb5d3aff5cde2f16d3bf29333ab2e654fb2548d81",
+  "parameters": 113849856,
+  "steps": 8,
+  "elapsed_s": 18.808637911000005,
+  "build_s": 0.20487239799990675,
+  "peak_mlx_bytes": 7332796336,
+  "epochs": [
+    {
+      "epoch": 1,
+      "elapsed_s": 18.80837240400001,
+      "train_nll": 3.140949308872223,
+      "valid": {
+        "bpb": 5.919835004646438,
+        "accuracy": 0.4181315104166667,
+        "tokens": 12288
+      },
+      "order": "b57adabcaa5c0e82fae8165a89418deb84f23e3601ea697e8ef8b860adc98648"
+    }
+  ],
+  "split": "b",
+  "test": {
+    "bpb": 5.3118969144369625,
+    "accuracy": 0.45379638671875,
+    "tokens": 16384
+  },
+  "reload_gap": 0.0
+}

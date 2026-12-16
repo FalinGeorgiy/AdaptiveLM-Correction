@@ -21,6 +21,16 @@ Each row uses four seeds. We divide the previous recipe's full time by the new r
 
 **How much did training add?** On the T4, direct weight construction with zero optimizer updates took 0.125 s on A and 0.130 s on B, including validation. It reached 50.87% and 47.97% accuracy. The uncompressed table alone reached 51.29% and 48.30% and had the lowest test loss on both splits. For short-context prediction on these files, that table is a strong baseline. The network is useful when further gradient training or a standard checkpoint matters.
 
+### AdamW and Muon at matched budgets
+
+[The four-way comparison](contexts/optimizers/README.md) holds architecture, batches and step count fixed. Each run updates all 113.85M parameters for one epoch on the same T4. Muon handles the 96 hidden matrices, with AdamW on the remaining parameters. The [study plan](optimizer_protocol.md) fixes learning rates across starts within each optimizer.
+
+![Comparison of four initialization and optimizer combinations](contexts/optimizers/comparison.svg)
+
+**At these rates, AdaptiveLM + Muon had the highest mean test accuracy and lowest mean test loss on both splits.** It took about 1.5 times as long as AdaptiveLM + AdamW. On B its mean test loss advantage over random + Muon was only 0.0413 BPB, and its validation loss was worse. Accuracy alone hides that difference.
+
+The adaptive AdamW arm deteriorated sharply at the common peak rate of 0.0003. The [earlier pilot](contexts/wide/README.md) at 0.000002 scored better than all four arms using different seeds. This sensitivity makes tuning essential before choosing an optimizer. The repository keeps its original defaults.
+
 ### Scaling and transfer
 
 - **[113.85M parameters, trained from scratch](contexts/wide/README.md).** The 16-block network took 11.19 s on A and 11.45 s on B after statistical initialization. Time ratios against the random baseline's first near-best validation epoch were 9.14× and 9.08×. At eight updates the random start was faster per run. It took more epochs to reach its own target. This [pilot](wide_protocol.md) used only one pair per split and different learning rates.
@@ -30,7 +40,7 @@ Each row uses four seeds. We divide the previous recipe's full time by the new r
 
 ## Try it
 
-[Open the GPU notebook in Colab](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/colab.ipynb) and select a T4 runtime. The compact benchmark runs by default. Larger studies are optional. The notebook uses temporary runtime storage and exports metrics only.
+[Open the GPU notebook in Colab](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/colab.ipynb) and select a T4 runtime. The compact benchmark runs by default. Larger studies are optional. Set `RUN_OPTIMIZERS = True` for the four-way comparison. The notebook uses temporary runtime storage and exports metrics only.
 
 To check the published results offline with Python 3.10 or later, use the standard library alone.
 
@@ -83,9 +93,11 @@ python context_bench.py --data data --out reproduction/compact
 python context_report.py reproduction/compact
 python wide_bench.py --data data --out reproduction/wide
 python context_report.py reproduction/wide --wide
+python optimizer_bench.py --data data --out reproduction/optimizers
+python optimizer_report.py reproduction/optimizers
 ```
 
-The measured revisions were [6ff7733 for compact](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/6ff77334c8ebce2dfb87a2538b13856b83fdf7b8), [d9b1014 for wide](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/d9b10140b81018be49a3eb9aa575449ec3da7e2b) and [421aac6 for frozen transfer](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/421aac68e22d37a8bb5a32b9bea1caa797f2f446). The notebook checks out each revision before measuring. The T4 runs used a Colab GPU. The M1 ran on battery during interactive browser use. Load varied, and absolute wall times should be interpreted accordingly. We retained all measured trials.
+The measured revisions were [6ff7733 for compact](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/6ff77334c8ebce2dfb87a2538b13856b83fdf7b8), [d9b1014 for wide](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/d9b10140b81018be49a3eb9aa575449ec3da7e2b) [d5fd338 for the optimizer study](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/d5fd338d045faac99a9c31b053bef854a9f129d1) and [421aac6 for frozen transfer](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/421aac68e22d37a8bb5a32b9bea1caa797f2f446). The notebook checks out each revision before measuring. The T4 runs used a Colab GPU. The M1 ran on battery during interactive browser use. Load varied, and absolute wall times should be interpreted accordingly. We retained all measured trials.
 
 For the optional frozen check, run `python pretrained.py --data data --out reproduction/transfer.json` in a separate CUDA PyTorch environment with Transformers. The [recorded versions](contexts/transfer.json) include PyTorch 2.14.1+cu130 and Transformers 5.24.1. Only the public safetensors checkpoint and tokenizer files are required.
 

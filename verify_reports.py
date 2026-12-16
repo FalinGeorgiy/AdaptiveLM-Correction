@@ -31,6 +31,12 @@ def rebuild():
         if hashlib.sha256((ROOT / name).read_bytes()).hexdigest() != sha:
             raise ValueError(f"Checksum mismatch for {name}")
     commands = {
+        "contexts/optimizers/README.md": ["optimizer_report.py", "contexts/optimizers"],
+        "contexts/optimizers/comparison.svg": [
+            "optimizer_report.py",
+            "contexts/optimizers",
+            "--svg",
+        ],
         "contexts/t4/README.md": ["context_report.py", "contexts/t4"],
         "contexts/m1/README.md": ["context_report.py", "contexts/m1"],
         "contexts/wide/README.md": ["context_report.py", "contexts/wide", "--wide"],
