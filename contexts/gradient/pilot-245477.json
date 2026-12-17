@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-grad-pilot-245477",
+  "state": "succeeded",
+  "gpu": "rtx_a6000",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 600,
+  "exit": 0,
+  "started": "2026-12-17T12:43:26.307641Z",
+  "finished": "2026-12-17T12:50:32.300917Z",
+  "created": "2026-12-17T12:40:17.301947Z",
+  "cost": 0.081519,
+  "digest": "4cfd295f102522a8a875049a4abea1708b3ea008ea3186ed457fa23ce9f77c4e"
+}

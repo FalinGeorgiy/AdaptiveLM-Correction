@@ -41,3 +41,72 @@ class PlanTests(unittest.TestCase):
         self.assertEqual(g.select([0.0, 0.5, 0.5, 0.5], 2), (0, 1))
         with self.assertRaises(ValueError):
             g.select([1.0, float("nan")], 2)
+
+
+class AuditTests(unittest.TestCase):
+    def test_quality_floor_and_joint_time_are_distinct(self):
+        from gradient_report import best, fastest_hit, win
+
+        runs = {
+            "1": dict(accuracy=0.379, total=3.0, target=2.5),
+            "2": dict(accuracy=0.38, total=5.0, target=None),
+            "6": dict(accuracy=0.40, total=8.0, target=4.5),
+            "grad": dict(accuracy=0.381, total=4.0, target=None),
+        }
+        self.assertEqual(best(runs), "2")
+        self.assertEqual(fastest_hit(runs), "1")
+        self.assertTrue(win(runs))
+        runs["grad"]["total"] = 5.0
+        self.assertFalse(win(runs))
+        runs["grad"]["total"] = 2.0
+        runs["grad"]["accuracy"] = 0.37999
+        self.assertFalse(win(runs))
+        self.assertTrue(g.target("code", 2.55, 0.38))
+        self.assertFalse(g.target("code", 2.55, 0.37999))
+        self.assertFalse(g.target("code", 2.551, 0.38))
+
+    def test_reconstruct_selected_masks_and_counts(self):
+        from gradient_report import parse_arm
+
+        n = 2048
+        base = "a" * 64
+        rows = [["start", "grad", base, g.param_count("billion", 20), 1.0]]
+        for j in range(1, 9):
+            sha = {4: "b" * 64, 8: "c" * 64}.get(j)
+            rows.append(
+                [
+                    "point",
+                    "grad",
+                    256 * j,
+                    2.4,
+                    0.4,
+                    2.0 * j,
+                    3.0 * j + 1,
+                    3.0 * j + 1.5,
+                    sha,
+                    [0, 19],
+                    list(range(20)),
+                ]
+            )
+        rows.append(
+            [
+                "end",
+                "grad",
+                [n] + [256] * 18 + [n],
+                [[list(range(20)), 256, 1], [[0, 19], 1792, 1]],
+                1024,
+                26.0,
+            ]
+        )
+
+        def audit():
+            return parse_arm(iter(rows), "billion", "grad", base)
+
+        self.assertEqual(audit()["target"], 13.5)
+        rows[1][9] = [0, 2]
+        with self.assertRaises(ValueError):
+            audit()
+        rows[1][9] = [0, 19]
+        rows[-1][2][2] += 1
+        with self.assertRaises(ValueError):
+            audit()
