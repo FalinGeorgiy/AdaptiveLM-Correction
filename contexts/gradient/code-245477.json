@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-grad-code-245477",
+  "state": "succeeded",
+  "gpu": "rtx_a6000",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 1300,
+  "exit": 0,
+  "started": "2026-12-17T12:53:58.129725Z",
+  "finished": "2026-12-17T13:12:34.22253Z",
+  "created": "2026-12-17T12:51:07.181638Z",
+  "cost": 0.21358,
+  "digest": "9bb2545f136c0776d5a865f8a07da98e04989ae624afd338e4e9eb4fb3395575"
+}

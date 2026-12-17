@@ -643,3 +643,24 @@ class CoherenceTests(unittest.TestCase):
                 self.assertEqual(
                     sum(v.numel() for v in net.parameters()), g.param_count(size, d)
                 )
+
+
+@unittest.skipIf(torch is None, "Install PyTorch for tall network checks")
+class TallChecks(unittest.TestCase):
+    def test_actual_shape_and_identity(self):
+        import tall_plan as t
+        from tall_model import BATCH, DEPTH, FIXED, WIDTH, N, Tall
+
+        with torch.device("meta"):
+            net = Tall()
+            self.assertEqual(sum(v.numel() for v in net.parameters()), 32223360)
+            self.assertEqual(
+                tuple(net(torch.zeros((2, 6), dtype=torch.long), 24).shape),
+                (2, 6, 4096),
+            )
+        self.assertEqual((DEPTH, WIDTH, BATCH, N), (t.DEPTH, t.WIDTH, t.BATCH, t.N))
+        self.assertEqual(tuple(map(str, FIXED)), t.FIXED)
+        with torch.no_grad():
+            net = Tall()
+            a = torch.tensor([[15, 1, 7, 22]])
+            self.assertTrue(torch.equal(net(a, 4), net(a, 24)))

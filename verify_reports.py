@@ -32,6 +32,30 @@ def rebuild():
             raise ValueError(f"Checksum mismatch for {name}")
     subprocess.run([sys.executable, "research.py", "--check"], cwd=ROOT, check=True)
     commands = {
+        "contexts/gradient/code.md": [
+            "gradient_report.py",
+            "contexts/gradient",
+            "code",
+        ],
+        "contexts/gradient/code.svg": [
+            "gradient_chart.py",
+            "contexts/gradient",
+            "code",
+        ],
+        "contexts/gradient/code.csv": [
+            "gradient_report.py",
+            "contexts/gradient",
+            "code",
+            "--csv",
+            "curve",
+        ],
+        "contexts/gradient/code-routes.csv": [
+            "gradient_report.py",
+            "contexts/gradient",
+            "code",
+            "--csv",
+            "routes",
+        ],
         "contexts/gradient/pilot.md": [
             "gradient_report.py",
             "contexts/gradient",
