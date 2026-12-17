@@ -20,7 +20,8 @@ def digest(value):
     return isinstance(value, str) and re.fullmatch("[a-f0-9]{64}", value)
 
 
-def audit(text):
+def audit(text, order=p.ARMS):
+    require(order in (p.ARMS, p.MIDDLE), "Unexpected schedule")
     lines = text.strip().splitlines()
     require(
         lines and lines[-1] == "SMALL_OK" and lines.count("SMALL_OK") == 1,
@@ -41,7 +42,7 @@ def audit(text):
     )
     require(data["hashes"] == HASHES and 0 < data["setup"] < math.inf, "Different data")
     arms = []
-    for j, arm in enumerate(p.ARMS):
+    for j, arm in enumerate(order):
         start = 2 + j * len(block)
         records = rows[start : start + len(block)]
         require(all(r["arm"] == arm for r in records), "Unexpected order")
@@ -57,7 +58,7 @@ def audit(text):
         last, hit = 0, None
         for step, r in zip(grid, curve, strict=True):
             require(
-                r["step"] == step and r["depth"] == (p.SHORT if j == 0 else p.DEPTH),
+                r["step"] == step and r["depth"] == p.DEPTHS[arm],
                 "Wrong depth or step",
             )
             require(
@@ -153,6 +154,10 @@ def describe(cfg, data, arms):
         [
             "",
             "The time comparison uses the latest observed four-block score at each full-depth check within the common time window. A sustained final lead requires at least three consecutive qualifying checks through the end of the relevant sequence.",
+            "",
+            "![Development curves](curves.svg)",
+            "",
+            "[Conditional timing calculation](budget.md) · [Job record](job.json)",
             "",
             "This comparison has no growth arm, no conventional full-depth tuning and no sealed test scores. It cannot certify a twofold speedup or generalization. [Design](../../small_protocol.md) · [Raw measurements](run.log)",
         ]

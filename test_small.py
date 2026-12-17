@@ -108,3 +108,70 @@ class SmallTests(unittest.TestCase):
         self.assertIsNone(persistent([(a, b)] * 2))
         self.assertEqual(persistent([(a, b)] * 3), 5)
         self.assertIsNone(persistent([(a, b)] * 3 + [(a, dict(b, accuracy=0.69))]))
+
+
+class BudgetTests(unittest.TestCase):
+    def test_feasibility_bound(self):
+        from small_budget import fraction
+
+        self.assertAlmostEqual(fraction(1 / 3), 0.75)
+        self.assertAlmostEqual(fraction(1 / 3, overhead=0.05), 0.825)
+        self.assertGreater(fraction(0.51), 1)
+        self.assertEqual(fraction(0.5), 1)
+        self.assertEqual(fraction(1), math.inf)
+        self.assertEqual(fraction(1.1, steps_ratio=0.45), 0)
+        with self.assertRaises(ValueError):
+            fraction(float("nan"))
+
+    def test_no_checkpoint_in_typical_rate(self):
+        from small_budget import typical_step
+
+        self.assertEqual(
+            typical_step([dict(elapsed=1, ready=3, step=8), dict(elapsed=5, step=16)]),
+            0.25,
+        )
+
+    def test_old_pilot_time_grid(self):
+        from pathlib import Path
+
+        folder = Path(__file__).parent / "contexts" / "capacity-pilot" / "runs"
+        short, full = (
+            [
+                dict(r, elapsed=r["elapsed_s"])
+                for r in json.loads((folder / f"86417-{depth}.json").read_bytes())[
+                    "curve"
+                ]
+            ]
+            for depth in (4, 8)
+        )
+        points = list(by_time(short, full))
+        self.assertEqual(len(points), 13)
+        self.assertTrue(
+            all(
+                a["bpb"] < b["bpb"] and a["accuracy"] > b["accuracy"] for a, b in points
+            )
+        )
+        self.assertEqual(persistent(list(zip(short, full, strict=True))), 2560)
+
+
+class SwitchTests(unittest.TestCase):
+    def test_controller_cannot_read_future_checks(self):
+        from small_switch import decide
+
+        self.assertFalse(decide("auto", 2048, [2.0] * 8))
+        self.assertTrue(decide("auto", 2304, [2.0] * 9))
+        self.assertFalse(decide("auto", 2304, [2.0] * 8 + [1.8]))
+        self.assertFalse(decide("auto", 2304, [2.0] * 7 + [1.8, 2.0]))
+        self.assertFalse(decide("auto", p.STEPS, [2.0] * (p.STEPS // p.CHECK)))
+        with self.assertRaises(ValueError):
+            decide("auto", 2304, [2.0] * 10)
+        with self.assertRaises(ValueError):
+            decide("auto", 2304, [2.0] * 8 + [float("nan")])
+
+    def test_fixed_rule(self):
+        from small_switch import decide
+
+        self.assertEqual(
+            [i for i in range(p.CHECK, p.STEPS + 1, p.CHECK) if decide("late", i, [])],
+            [5376],
+        )

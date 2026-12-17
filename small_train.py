@@ -88,7 +88,7 @@ def fit(arm, batches, signal, out):
     torch.cuda.empty_cache()
     torch.cuda.reset_peak_memory_stats()
     start = sync()
-    depth = p.SHORT if arm == "four" else p.DEPTH
+    depth = p.DEPTHS[arm]
     net = model()
     initial = fingerprint(net)
     net.cuda()
@@ -150,6 +150,7 @@ def main():
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--download", action="store_true")
+    parser.add_argument("--middle", action="store_true")
     args = parser.parse_args()
     if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported():
         raise RuntimeError("CUDA and BF16 required")
@@ -181,7 +182,8 @@ def main():
         score(dummy, signal, depth)
     del dummy, opt
     emit("data", hashes=EXPECTED, setup=sync() - start)
-    hashes = [fit(arm, batches, signal, args.out) for arm in p.ARMS]
+    arms = p.MIDDLE if args.middle else p.ARMS
+    hashes = [fit(arm, batches, signal, args.out) for arm in arms]
     if len(set(hashes)) != 1:
         raise ValueError("Mismatched initializations")
     print("SMALL_OK", flush=True)

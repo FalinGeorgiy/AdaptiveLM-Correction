@@ -358,3 +358,75 @@ class RecoveryTests(unittest.TestCase):
                 log = json.loads((root / arm / "completed.json").read_bytes())
                 m = runner.restore(root / arm / "weights.pt", (16, 6), log["final"])
                 self.assertEqual(fingerprint(m), log["final"])
+
+
+@unittest.skipIf(torch is None, "Install PyTorch for state-fork checks")
+class SmallBranchesTests(unittest.TestCase):
+    def test_exact_restore_and_online_accounting(self):
+        import random
+        from contextlib import nullcontext
+        from time import perf_counter
+
+        import small_controller as c
+        from small_frontier import step_flops
+        from stream_bench import fingerprint
+
+        for d in c.NEXT:
+            self.assertEqual(step_flops(d), c.work(d))
+        with (
+            patch.object(c.p, "WIDTH", 16),
+            patch.object(c.p, "BATCH", 2),
+            patch.object(c, "SHORT", 3),
+            patch.object(c, "LONG", 6),
+            patch.object(c, "sync", perf_counter),
+            patch.object(torch.nn.Module, "cuda", lambda m: m),
+            patch.object(torch, "autocast", lambda *a, **k: nullcontext()),
+            patch.object(
+                c, "optimizer", lambda m: torch.optim.AdamW(m.parameters(), lr=0.001)
+            ),
+        ):
+            batches = torch.randint(256, (10, 2, 129))
+            branch = c.Branches(batches, batches[0])
+            branch.advance(4, 2)
+            start = branch.snapshot()
+            origin = fingerprint(branch.net)
+            expected = (random.random(), np.random.random(), torch.rand(1).item())
+            branch.restore(start)
+            ref = branch.fork(offline=True)
+            self.assertEqual(ref["retained"], 0)
+            self.assertEqual(fingerprint(branch.net), origin)
+            self.assertEqual(
+                (random.random(), np.random.random(), torch.rand(1).item()), expected
+            )
+            self.assertEqual(branch.cursor, 2)
+            for k, values in start[1]["state"].items():
+                for v, tensor in values.items():
+                    self.assertTrue(
+                        torch.equal(tensor, branch.opt.state_dict()["state"][k][v])
+                    )
+            alt = branch.fork(offline=True, reverse=True)
+            self.assertEqual(alt["choices"], ref["choices"])
+            for horizon in (3, 6):
+                for d in (4, 6):
+                    self.assertEqual(
+                        alt["probes"][horizon][d]["bpb"],
+                        ref["probes"][horizon][d]["bpb"],
+                    )
+            for grow in (True, False):
+                branch.restore(start)
+                with patch.object(c, "prefer", return_value=grow):
+                    row = branch.fork(offline=False)
+                d = 6 if grow else 4
+                self.assertEqual(row["executed"], sum(c.limits(4, 3).values()))
+                self.assertEqual(row["retained"], c.limits(4, 3)[d])
+                self.assertEqual(branch.cursor, 2 + row["retained"])
+                self.assertEqual(branch.depth, d)
+                digest = fingerprint(branch.net)
+                branch.restore(start)
+                branch.advance(d, row["retained"])
+                self.assertEqual(fingerprint(branch.net), digest)
+            branch.restore(start)
+            with patch.object(c, "prefer", side_effect=ValueError("injected")):
+                self.assertRaises(ValueError, branch.fork, offline=False)
+            self.assertEqual(branch.cursor, 2)
+            self.assertEqual(fingerprint(branch.net), origin)
