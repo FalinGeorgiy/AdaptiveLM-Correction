@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-tall-947851",
+  "state": "succeeded",
+  "gpu": "rtx_6000_ada",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 3600,
+  "exit": 0,
+  "started": "2026-12-17T14:22:41.09721Z",
+  "finished": "2026-12-17T14:47:03.213445Z",
+  "created": "2026-12-17T14:19:32.17629Z",
+  "cost": 0.406502,
+  "digest": "271cdc32feed7107c168300a347b4b74b9342d69d3e1a0ebd2e870e57888a03c"
+}

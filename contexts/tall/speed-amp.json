@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-tall-speed-amp",
+  "state": "succeeded",
+  "gpu": "a100_80gb",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 120,
+  "exit": 0,
+  "started": "2026-12-17T14:10:49.112776Z",
+  "finished": "2026-12-17T14:11:55.102562Z",
+  "created": "2026-12-17T14:09:03.932781Z",
+  "cost": 0.034555,
+  "digest": "19c3ff8bda366478be5ded45f7b83cc9e500b796682f46043647e9ea98b37460"
+}

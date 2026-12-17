@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-tall-speed-ada",
+  "state": "succeeded",
+  "gpu": "rtx_6000_ada",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 120,
+  "exit": 0,
+  "started": "2026-12-17T14:00:25.075722Z",
+  "finished": "2026-12-17T14:01:49.075413Z",
+  "created": "2026-12-17T13:58:30.048195Z",
+  "cost": 0.023349,
+  "digest": "19c3ff8bda366478be5ded45f7b83cc9e500b796682f46043647e9ea98b37460"
+}

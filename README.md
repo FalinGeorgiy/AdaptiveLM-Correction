@@ -5,7 +5,7 @@
 
 **Can a Transformer train faster by updating some blocks less often?** We train from scratch on C and C++ source code. We measure the time through checkpoint reload and compare with fixed depths on the same GPU, starting weights and input stream within each architecture.
 
-**No tested selective schedule consistently beat the fastest qualifying fixed depth.** Several schedules shortened training relative to twelve active layers. The strongest control changes with the workload and the allowed accuracy loss.
+**No tested selective schedule consistently beat the fastest qualifying fixed depth.** Several schedules shortened a fixed pass relative to full depth. The strongest control changes with the workload and the allowed accuracy loss.
 
 - **[1.4M byte model](contexts/selective/small.md).** With a two-point accuracy allowance, fixed five was the fastest single recipe that qualified on every seed. It took 30.10 s versus 64.41 s for twelve. The worst loss of 1.917 points was close to the limit.
 - **[297M code token model](contexts/selective/tokens.md).** Periodic full updates ran 1.78× as fast as full depth over 1,024 steps. Fixed four finished sooner and scored higher on all four seeds. This measures early training only.
@@ -13,6 +13,24 @@
 - **[1B system check](contexts/replay/scale.md).** A single 192-step run with scheduled growth took 64.80 s versus 93.32 s at full depth. It had no shallow control. Faster convergence at 1B remains unproven.
 
 [Selective training](contexts/selective/README.md) · [GPU measurements](contexts/replay/scale.md) · [Reproduce the results](#reproduce-the-rtx-a6000-experiments) · [Colab](BENCHMARKS.md#private-colab-setup) · [Research audit](audit/README.md)
+
+## One pass over 100.66 million C/C++ tokens
+
+[Thirty training runs](contexts/tall/README.md) on RTX 6000 Ada compared eight compact depths with two schedules that export all 24 layers. Each paired seed shared starting weights and input order. Every pass included 12,288 updates, 48 evaluations and eight checked saves with reloading. The table shows medians across three seeds, paired speed ratios and the largest accuracy loss against full depth. Full depth had the highest final accuracy on every seed.
+
+| Training policy | Exported parameters | Pass | Accuracy | BPB | Full / policy | Worst loss |
+|---|---:|---:|---:|---:|---:|---:|
+| Full 24 | 32.22M | 393.92 s | 73.84% | 1.0649 | 1.00× | 0.00 pp |
+| Gradient selection | 32.22M | 101.97 s | 67.57% | 1.3473 | 3.87× | 6.32 pp |
+| Fixed sparse schedule | 32.22M | 101.00 s | 69.11% | 1.2859 | 3.95× | 4.86 pp |
+| Fixed 8 | 12.52M | 149.31 s | 72.43% | 1.1298 | 2.64× | 1.53 pp |
+| Fixed 2 | 5.13M | 58.72 s | 69.35% | 1.2751 | 6.71× | 4.63 pp |
+
+**Neither schedule passed the registered 3× and two-point test on any seed.** Eight layers were the fastest single fixed recipe within two points on every seed. Six layers missed once by 0.013 points. In an [exploratory six-point comparison](contexts/tall/tolerance.md), the fixed sparse schedule passed against full depth on all three seeds and gradient selection passed once. Two permanently active layers finished sooner and gave higher accuracy and lower BPB than either schedule on every seed.
+
+At equal token counts, [24 layers beat every shallower control](contexts/tall/depth.md) on both metrics at every verified checkpoint. The first verified checkpoint with at least 55% accuracy and at most 1.65 BPB came earliest with three layers on all seeds. Median times were 9.28 s for three layers, 24.97 s for gradient selection and 49.53 s for full depth. This early target is separate from the final accuracy allowance. All comparisons use development data with one shared recipe. The held-out split stayed closed.
+
+[Protocol](tall_protocol.md) · [Clocks, FLOPs and switches](contexts/tall/efficiency.md) · [Hardware and cost](contexts/tall/hardware.md) · [Checkpoint curves](contexts/tall/long.svg)
 
 ## Gradient-guided updates at 297M and 1B
 
@@ -25,7 +43,7 @@ We used AdamW gradient statistics to select a second active block alongside bloc
 
 The gradient policy satisfied the accuracy allowance on every paired seed at these sizes. **On all six pairs the compact one-block control finished sooner, had higher accuracy and reached the joint target earlier.** The 1B policy used all 20 blocks on 256 updates and two blocks otherwise. Only about 1.31 million real tokens were predicted per arm at 1B. These early results leave full pretraining speed unresolved.
 
-Times and within-seed ratios are medians over three seeds. Every arm includes two verified checkpoint exports. The joint target was 2.55 BPB and 38% next-token accuracy. The smaller [byte pilot](contexts/gradient/pilot.md) missed the two-point allowance. [Cost decomposition](contexts/gradient/cost.md) · [Registered design](gradient_protocol.md) · [100M-token follow-up](tall_protocol.md)
+Times and within-seed ratios are medians over three seeds. Every arm includes two verified checkpoint exports. The joint target was 2.55 BPB and 38% next-token accuracy. The smaller [byte pilot](contexts/gradient/pilot.md) missed the two-point allowance. [Cost decomposition](contexts/gradient/cost.md) · [Registered design](gradient_protocol.md) · [100M-token follow-up](contexts/tall/README.md)
 
 ## Selective updates on RTX A6000
 
@@ -129,6 +147,8 @@ export CUBLAS_WORKSPACE_CONFIG=:4096:8
 (mkdir reproduction/byte && cd reproduction/byte && python3 -Bu -m selective_train small 171137 > run.log)
 (mkdir reproduction/code && cd reproduction/code && python3 -Bu -m selective_train tokens 171137 > run.log)
 (mkdir reproduction/experts && cd reproduction/experts && python3 -Bu -m moe_train > run.log)
+# One 100.66M-token paired seed on RTX 6000 Ada
+(mkdir reproduction/tall && cd reproduction/tall && python3 -Bu -m tall_train 137873 > run.log)
 unset CUBLAS_WORKSPACE_CONFIG
 # Six depth schedules on one paired seed at 1.4M
 (mkdir reproduction/prefix-118043 && cd reproduction/prefix-118043 && python3 -Bu -m prefix_train 118043 > run.log)

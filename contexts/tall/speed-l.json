@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-tall-speed-l",
+  "state": "succeeded",
+  "gpu": "l40",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 120,
+  "exit": 0,
+  "started": "2026-12-17T14:07:21.00923Z",
+  "finished": "2026-12-17T14:08:27.033813Z",
+  "created": "2026-12-17T14:05:41.251125Z",
+  "cost": 0.021938,
+  "digest": "19c3ff8bda366478be5ded45f7b83cc9e500b796682f46043647e9ea98b37460"
+}
