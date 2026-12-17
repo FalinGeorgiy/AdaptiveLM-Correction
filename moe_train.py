@@ -109,7 +109,9 @@ class Mixture(nn.Module):
     def forward(self, x):
         flat = x.reshape(-1, x.shape[-1])
         prob = self.router(flat).float().softmax(-1)
-        confidence, ids = prob.max(-1)
+        ids = prob.argmax(-1)
+        chosen = ids[:, None] == torch.arange(4, device=ids.device)
+        confidence = (prob * chosen).sum(-1)
         counts, positions, group = layout(ids)
         if torch.is_grad_enabled():
             self.load.add_(counts)

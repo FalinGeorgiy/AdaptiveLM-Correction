@@ -1,0 +1,40 @@
+M ["config",135061,"b66b4a45a06e451bd4da1c4c880e7a9f02769770195dd678c975530b6a14405a","NVIDIA RTX A6000","2.6.0+cu124",[637824,935040]]
+Traceback (most recent call last):
+  File "/tmp/tmp.3ICogPxfDm/replay_steps.py", line 33, in __call__
+    self.loss = batch_step(self.net, self.opt, self.static, depth)
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmp.3ICogPxfDm/small_train.py", line 40, in batch_step
+    loss.backward()
+  File "/opt/conda/lib/python3.11/site-packages/torch/_tensor.py", line 626, in backward
+    torch.autograd.backward(
+  File "/opt/conda/lib/python3.11/site-packages/torch/autograd/__init__.py", line 347, in backward
+    _engine_run_backward(
+  File "/opt/conda/lib/python3.11/site-packages/torch/autograd/graph.py", line 823, in _engine_run_backward
+    return Variable._execution_engine.run_backward(  # Calls into the C++ engine to run the backward pass
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+RuntimeError: CUDA error: operation not permitted when stream is capturing
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.
+
+
+During handling of the above exception, another exception occurred:
+
+Traceback (most recent call last):
+  File "/tmp/tmp.3ICogPxfDm/moe_train.py", line 191, in <module>
+    run()
+  File "/tmp/tmp.3ICogPxfDm/moe_train.py", line 183, in run
+    warm.update(batches[i - 1], i, (12, False))
+  File "/tmp/tmp.3ICogPxfDm/selective_train.py", line 34, in update
+    return self.paths[key](batch, step, depth)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmp.3ICogPxfDm/replay_steps.py", line 32, in __call__
+    with torch.cuda.graph(self.graph, stream=torch.cuda.current_stream()):
+  File "/opt/conda/lib/python3.11/site-packages/torch/cuda/graphs.py", line 186, in __exit__
+    self.cuda_graph.capture_end()
+  File "/opt/conda/lib/python3.11/site-packages/torch/cuda/graphs.py", line 84, in capture_end
+    super().capture_end()
+RuntimeError: CUDA error: operation failed due to a previous error during capture
+CUDA kernel errors might be asynchronously reported at some other API call, so the stacktrace below might be incorrect.
+For debugging consider passing CUDA_LAUNCH_BLOCKING=1
+Compile with `TORCH_USE_CUDA_DSA` to enable device-side assertions.

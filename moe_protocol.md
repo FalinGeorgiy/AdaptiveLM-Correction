@@ -13,3 +13,5 @@ Primary comparison is fixed 12 MoE versus MoE every8, plus the fastest eligible 
 ## Capture amendment before any scored trial
 
 The first allocation failed during disposable MoE warm-up in deterministic backward graph capture. No arm started. Keep its failure log and cost. The next allocation uses explicit adjoints for token packing and unpacking (unique locations), a fixed-shape four-by-tiles mask times tile gradients for repeated weight indices, and the value and index from the same max operation. These changes avoid generic indexed gradient reductions. The traceback does not identify a unique offending kernel. The training algorithm, seeds, thresholds and scoring stay frozen.
+
+The second disposable warm-up still failed at backward capture. No arm started. Replace the gradient of max with a masked sum at the argmax. This keeps first-index tie breaking, and sends the same upstream gradient to exactly one probability without a scatter in backward. Retain the same deterministic configuration and include both warm-ups in the service bill. No scored runs were excluded.
