@@ -4,7 +4,7 @@
 
 ## Long runs with identical initialization
 
-[Open the depth-growth notebook in Colab](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/depth.ipynb). The two switches use the recorded revisions directly. Both runs require a CUDA GPU and enough memory for a full 113.85M update. The notebook uses the installed PyTorch runtime. The measured T4 used PyTorch 2.14.1+cu130. Use a separate environment for these experiments. The earlier MLX experiments remain available in [the original notebook](colab.ipynb).
+[Open the depth-growth notebook in Colab](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/depth.ipynb). The notebook uses the recorded revisions directly. The runs require a CUDA GPU and enough memory for a full 113.85M update. The notebook uses the installed PyTorch runtime. The measured T4 used PyTorch 2.14.1+cu130. Use a separate environment for these experiments. The earlier MLX experiments remain available in [the original notebook](colab.ipynb).
 
 ### Reproduce the two schedules
 
@@ -12,19 +12,30 @@ Use a full Git clone and the CUDA build of PyTorch for your driver, with NumPy i
 
 ```sh
 python stream_bench.py --download --data data --out reproduction/stream
-python stream_check.py reproduction/stream --data data --history
+python stream_check.py reproduction/stream --data data
 python stream_report.py reproduction/stream
 python stream_report.py reproduction/stream --csv > reproduction/stream/runs.csv
 python stream_report.py reproduction/stream --svg > reproduction/stream/comparison.svg
 
 python depth_train.py --download --data data --out reproduction/depth
-python stream_check.py reproduction/depth --data data --larger --history
+python stream_check.py reproduction/depth --data data --larger
 python depth_report.py reproduction/depth
 ```
 
-The [2,048-step protocol](stream_protocol.md) uses [7188984](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/71889840459a30a97330f64f1cfb6c65250bc0cd). The [4,096-step protocol](depth_protocol.md) uses [e11984a](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/e11984a83223c2246545bd6a112d0ba251ed5888). The check scripts compare the source hashes declared by each experiment to its pinned revision. For exact provenance, run each trainer at its pinned revision and return to the current revision for reporting, as the notebook does. Omit `--history` for code outside a Git clone. On the earlier MLX environment, `python stream_reference.py --download --data data` produces the optional fixed eight-byte table control. It does not participate in training.
+The [2,048-step protocol](stream_protocol.md) uses [7188984](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/71889840459a30a97330f64f1cfb6c65250bc0cd). The [4,096-step protocol](depth_protocol.md) uses [e11984a](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/e11984a83223c2246545bd6a112d0ba251ed5888). The check scripts compare the source hashes declared by each experiment to its pinned revision. For exact provenance, run each trainer at its pinned revision and return to the current revision for reporting, as the notebook does. Add `--history` to the stream checks only for results from their pinned revisions in a full Git clone. On the earlier MLX environment, `python stream_reference.py --download --data data` produces the optional fixed eight-byte table control. It does not participate in training.
 
 For the optional diagnostic in [1e35ee1](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/1e35ee169d4302116bdcc4748fc43b213c1a4213), set both RUN_LARGER and RUN_FOUR in the notebook. In a local clone, run `python depth_train.py --data data --arm four --out reproduction/depth/four` after the longer pair and rerun its check and report. This control keeps 12 blocks neutral throughout training. Only four blocks, the embeddings, the head and the final normalization train. The saved file still contains all 16 blocks. Its fixed last position and single seed limit the interpretation of elapsed time.
+
+### Branch from a shared optimizer state
+
+Enable RUN_FORK in the Colab notebook to repeat the [transition check](contexts/fork/README.md) independently of the other runs. This uses one shared prefix and three validation-only continuations. A full Git clone can also run the [pinned code](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/5701b77191a8d61e9ea31de97f244e01e720576b) and check it with the current report script.
+
+```sh
+python depth_fork.py --data data --download --out reproduction/fork
+python fork_report.py reproduction/fork --data data
+```
+
+The optional `--data` check in the report requires NumPy and Git history to verify the batch sequence, validation data and pinned source files. For the archived results, use `python fork_report.py contexts/fork --data data --download`.
 
 ### Train on local files
 

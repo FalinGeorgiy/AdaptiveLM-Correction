@@ -1,4 +1,4 @@
-"""Contract tests for the two CUDA studies using synthetic records."""
+"""Contract tests for the CUDA studies using synthetic records."""
 
 import contextlib
 import io
@@ -139,3 +139,52 @@ class ReportTests(unittest.TestCase):
             self.assertFalse(
                 passed(full, dict(grow, through_reload_s=full["through_reload_s"]))
             )
+
+
+class ForkReportTests(unittest.TestCase):
+    def test_require_the_same_model_moments_and_score(self):
+        from fork_report import ARMS, check, rules
+        from fork_report import chart as fork_chart
+
+        start = dict(bpb=2.0, accuracy=0.6, tokens=65536)
+
+        def curve(first, last):
+            return [
+                dict(start, step=n, elapsed_s=float(n))
+                for n in range(first, last + 1, 128)
+            ]
+
+        meta = dict(seed=638129, order=list(ARMS))
+        runs = {
+            "prefix": dict(
+                curve=curve(128, 3072), state="a" * 64, final="b" * 64, overflows=0
+            )
+        }
+        for i, k in enumerate(ARMS):
+            runs[k] = dict(
+                curve=curve(3200, 4096),
+                start=dict(start),
+                initial="b" * 64,
+                state="a" * 64,
+                final=str(i) * 64,
+                overflows=0,
+            )
+        check(meta, runs)
+        out = io.StringIO()
+        with contextlib.redirect_stdout(out):
+            fork_chart(runs)
+        self.assertEqual(
+            len(ET.fromstring(out.getvalue()).findall(".//{*}polyline")), 6
+        )
+        self.assertEqual(rules(runs), (False, True))
+        runs["grow"]["curve"][0]["bpb"] = 2.05
+        runs["four"]["curve"][-1]["accuracy"] = 0.7
+        self.assertEqual(rules(runs), (True, False))
+        for key in ("initial", "state"):
+            with self.subTest(key=key):
+                original = runs["ramp"][key]
+                runs["ramp"][key] = "d" * 64
+                self.assertRaises(ValueError, check, meta, runs)
+                runs["ramp"][key] = original
+        runs["ramp"]["start"]["bpb"] = 2.04
+        self.assertRaises(ValueError, check, meta, runs)

@@ -47,6 +47,12 @@ On curl and Abseil, both models saw 4,194,304 targets in one shuffled pass. The 
 
 **Did the extra 12 blocks earn their cost?** At this budget the [four-block control](contexts/depth/README.md) finished in **146.82 s** through reload with **1.83395 test BPB and 66.30% accuracy**. It trained 28.83M active parameters and kept the other blocks as identities. It had lower validation BPB than delayed depth at each of the eight checks after the switch. This exploratory run came last, with one seed. The evidence supports spending fewer updates at full depth. It leaves open whether enabling more blocks eventually helps.
 
+### Can a smaller step for the new blocks prevent the temporary loss increase?
+
+A [validation-only follow-up](contexts/fork/README.md) split one training run into three continuations at update 3,072. All three started from the exact same weights, optimizer state and loss scaler. The ramp kept validation BPB below its pre-switch value at the first check. It improved the final BPB from 1.67911 to 1.67268 compared with immediate activation. Keeping four blocks active throughout still achieved the lowest BPB (1.66734) in the least time. This is one shared prefix on a fresh seed. A longer experiment needs to establish when the extra capacity pays for itself.
+
+![Three continuations from identical weights and optimizer state](contexts/fork/comparison.svg)
+
 ## Try delayed depth on your files
 
 Use a CUDA installation of PyTorch and NumPy. Prepare distinct training, validation and test files. The example runs the growth schedule once. Use `--arm both` in a fresh directory for a local comparison with the same initialization.
