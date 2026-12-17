@@ -2,13 +2,12 @@
 
 [![Verify](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/actions/workflows/verify.yml/badge.svg)](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/actions/workflows/verify.yml)
 [![License](https://img.shields.io/badge/license-MIT-18745e)](LICENSE)
-[![Run the depth experiment in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/depth.ipynb)
 
 AdaptiveLM-Correction tests when a Transformer needs all its layers. We train from scratch on C and C++ source files and measure how well the model predicts the next byte.
 
 **In one 4,096-step run at 114M parameters, starting with four blocks saved 48% of GPU time and improved test accuracy by 1.99 percentage points compared with training all 16 blocks from the start.** Keeping just four blocks active for the whole run was faster still and scored slightly better. The open question is when the extra layers start to earn their cost.
 
-[Run in Colab](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/depth.ipynb) · [Train on your files](BENCHMARKS.md#train-on-local-files) · [Reproduce the studies](BENCHMARKS.md) · [Research audit](audit/README.md)
+[Colab setup](BENCHMARKS.md#private-colab-setup) · [Train on your files](BENCHMARKS.md#train-on-local-files) · [Reproduce the studies](BENCHMARKS.md) · [Research audit](audit/README.md)
 
 ## 4,096 steps on one Tesla T4
 
@@ -50,7 +49,7 @@ In a [validation-only follow-up](contexts/fork/README.md), three continuations s
 
 **Next test at 114M and 303M.** The [8,192-step protocol](auto_protocol.md) compares full depth, four blocks and automatic activation on 8,388,608 targets from Git and RocksDB. The automatic schedule adds blocks only when progress slows on a separate validation split. If the switch never fires, the run counts as a four-block result. The protocol reserves independent files to check whether the extra depth helps.
 
-[Run the 8,192-step study in Colab](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/online.ipynb) · [Local instructions](BENCHMARKS.md#automatic-activation-at-114m-and-303m)
+[8,192-step notebook](online.ipynb) · [Local instructions](BENCHMARKS.md#automatic-activation-at-114m-and-303m)
 
 ## Reproduce the 4,096-step comparison
 
@@ -81,12 +80,12 @@ The PyTorch depth studies above use a shared initialization. The earlier MLX exp
 <details>
 <summary>Run the earlier MLX experiments and save a checkpoint</summary>
 
-[Open in Colab](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/colab.ipynb) and select a T4 runtime. Set `RUN_GROWTH = True` to reproduce the 24-run study on public files. The smaller initialization benchmark runs by default.
+[Upload the earlier notebook](BENCHMARKS.md#private-colab-setup) and select a T4 runtime. Set `RUN_GROWTH = True` to reproduce the 24-run study on public files. The smaller initialization benchmark runs by default.
 
 For local experiments, use Python 3.12 on Apple silicon or a compatible [MLX CUDA environment](https://ml-explore.github.io/mlx/build/html/install.html#cuda). The following example downloads the public Lua and fmt archives and checks their hashes. Skip the download if you already have three distinct sets of files.
 
 ```sh
-git clone https://github.com/FalinGeorgiy/AdaptiveLM-Correction.git
+gh repo clone FalinGeorgiy/AdaptiveLM-Correction
 cd AdaptiveLM-Correction
 python3.12 -m venv .venv
 source .venv/bin/activate

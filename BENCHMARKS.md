@@ -2,9 +2,20 @@
 
 [Back to the project](README.md) · [Progressive training](contexts/growth/README.md) · [Run instructions](#reproduce-the-experiments)
 
+## Private Colab setup
+
+Start in a trusted, full local clone with access to the private repository. Export just the history reachable from HEAD so the notebook can check out its recorded revisions. This includes committed files and commit metadata. Keep it private. The bundle excludes your working directory, Git configuration, remotes, credential store and other unmerged branches.
+
+```sh
+git bundle create ../AdaptiveLM.bundle HEAD
+git bundle verify ../AdaptiveLM.bundle
+```
+
+Upload [online.ipynb](online.ipynb), [depth.ipynb](depth.ipynb) or [colab.ipynb](colab.ipynb) as a notebook to your own Colab session. Select a CUDA GPU and run the setup cell. When prompted, select the matching trusted `AdaptiveLM.bundle`. The notebook clones this file in temporary storage and downloads the public corpus independently. No GitHub token, public repository access or Drive mount is needed. A private GitHub URL alone does not grant reviewers access.
+
 ## Automatic activation at 114M and 303M
 
-[Run the online notebook in Colab](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/online.ipynb) · [Protocol](auto_protocol.md) · [Pinned training code](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/1945ede39b098473e7fc14e7caa5f6fba33e94b1)
+[Online notebook](online.ipynb) · [Protocol](auto_protocol.md) · [Pinned training code](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/1945ede39b098473e7fc14e7caa5f6fba33e94b1)
 
 Use a fresh CUDA environment with PyTorch and NumPy. The first run downloads public source archives, checks SHA-256 and partitions files. Keep the three model files per size in temporary storage. The test pass reloads them once all three schedules at that size have finished. The notebook runs the pinned version and returns to the current revision for reporting.
 
@@ -22,7 +33,7 @@ The switch reads one scalar per evaluation from the signal files. Its rule is in
 
 ## Long runs with identical initialization
 
-[Open the depth-growth notebook in Colab](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/depth.ipynb). The notebook uses the recorded revisions directly. The runs require a CUDA GPU and enough memory for a full 113.85M update. The notebook uses the installed PyTorch runtime. The measured T4 used PyTorch 2.14.1+cu130. Use a separate environment for these experiments. The earlier MLX experiments remain available in [the original notebook](colab.ipynb).
+[Depth-growth notebook](depth.ipynb). The notebook uses the recorded revisions directly. The runs require a CUDA GPU and enough memory for a full 113.85M update. The notebook uses the installed PyTorch runtime. The measured T4 used PyTorch 2.14.1+cu130. Use a separate environment for these experiments. The earlier MLX experiments remain available in [the original notebook](colab.ipynb).
 
 ### Reproduce the two schedules
 
