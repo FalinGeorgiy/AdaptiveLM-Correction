@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-lex-373397",
+  "state": "succeeded",
+  "gpu": "rtx_a6000",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 600,
+  "exit": 0,
+  "started": "2026-12-17T12:07:29.834784Z",
+  "finished": "2026-12-17T12:17:17.880557Z",
+  "created": "2026-12-17T12:07:14.469496Z",
+  "cost": 0.112531,
+  "digest": "2a916905486c1e5905bdad4fbc70a1178d0becf4e89daa996f45676ab0ce7a84"
+}

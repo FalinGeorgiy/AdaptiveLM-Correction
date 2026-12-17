@@ -122,3 +122,31 @@ class SelectiveDecisionTests(unittest.TestCase):
         self.assertAlmostEqual(equal_time(runs, "freeze", "6"), 0.4)
         runs["freeze"] = seq((6.0, 3.0), (7.0, 2.0))
         self.assertIsNone(equal_time(runs, "freeze", "6"))
+
+
+class CostBreakdownTests(unittest.TestCase):
+    def test_components_and_active_parameters(self):
+        from selective_cost import active, parameters, parts
+
+        self.assertEqual(
+            parts(dict(setup=1.0, fit=11.0, updates=8.0, total=14.0)),
+            (1.0, 8.0, 2.0, 3.0),
+        )
+        with self.assertRaises(ValueError):
+            parts(dict(setup=1.0, fit=7.0, updates=8.0, total=14.0))
+        for size in p.SIZES:
+            self.assertEqual(active(size, 12), parameters(size))
+        self.assertEqual(active("tokens", 4), 106926336)
+        self.assertEqual(active("small", 5), 618912)
+
+    def test_paired_differences(self):
+        from selective_cost import matched
+
+        runs = [
+            {
+                "a": dict(total=t, bpb=1.5, accuracy=0.75),
+                "b": dict(total=u, bpb=1.5, accuracy=0.75),
+            }
+            for t, u in [(1, 2), (4, 5), (21, 3)]
+        ]
+        self.assertEqual(matched("a", "b", runs), (-1.0, 0.0, 0.0, 2, 3))

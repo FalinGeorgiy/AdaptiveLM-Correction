@@ -3,15 +3,29 @@
 [![Verify](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/actions/workflows/verify.yml/badge.svg)](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/actions/workflows/verify.yml)
 [![License](https://img.shields.io/badge/license-MIT-18745e)](LICENSE)
 
-AdaptiveLM-Correction studies a practical question for language model training. **Can a Transformer reach the same quality sooner if it starts with fewer active layers?** We train from scratch on C and C++ source code and measure next-byte prediction.
+**Can a Transformer train faster by updating some blocks less often?** We train from scratch on C and C++ source code. We measure the time through checkpoint reload and compare with fixed depths on the same GPU, starting weights and input stream within each architecture.
 
-**Depth growth has yet to beat the best fixed depth at matched quality.** The latest completed experiments on the NVIDIA RTX A6000 show where the time goes.
+**No tested selective schedule consistently beat the fastest qualifying fixed depth.** Several schedules shortened training relative to twelve active layers. The strongest control changes with the workload and the allowed accuracy loss.
 
-- **1B parameters.** A scheduled switch from 4 to 20 blocks cut time through verified reload by 30.6% over 192 updates. Development accuracy fell by 0.635 percentage points.
-- **1.4M parameters.** Growth from 8 to 12 blocks missed the quality target on all four fresh seeds. With a two-point accuracy allowance alone, a fixed six-block model was fastest.
-- **Same weights, faster execution.** At full depth on the 1.4M model, CUDA Graphs reached the same quality about 2.3× faster in two paired runs. Both execution modes missed the target in the third pair.
+- **[1.4M byte model](contexts/selective/small.md).** With a two-point accuracy allowance, fixed five was the fastest single recipe that qualified on every seed. It took 30.10 s versus 64.41 s for twelve. The worst loss of 1.917 points was close to the limit.
+- **[297M code token model](contexts/selective/tokens.md).** Periodic full updates ran 1.78× as fast as full depth over 1,024 steps. Fixed four finished sooner and scored higher on all four seeds. This measures early training only.
+- **[Small mixture of experts](contexts/selective/mixture.md).** Selective updates shortened a pass by a factor of 1.37 against full MoE. Fixed five-layer MoE finished sooner with better median accuracy.
+- **[1B system check](contexts/replay/scale.md).** A single 192-step run with scheduled growth took 64.80 s versus 93.32 s at full depth. It had no shallow control. Faster convergence at 1B remains unproven.
 
-[GPU measurements](contexts/replay/scale.md) · [Four-seed comparison](contexts/prefix/README.md) · [Reproduce the results](#reproduce-the-rtx-a6000-experiments) · [Colab](BENCHMARKS.md#private-colab-setup) · [Research audit](audit/README.md)
+[Selective training](contexts/selective/README.md) · [GPU measurements](contexts/replay/scale.md) · [Reproduce the results](#reproduce-the-rtx-a6000-experiments) · [Colab](BENCHMARKS.md#private-colab-setup) · [Research audit](audit/README.md)
+
+## Selective updates on RTX A6000
+
+Every eighth update uses all twelve blocks. The other seven use four. This averages five blocks per training update. The selective model is evaluated at twelve. Each fixed model uses the same prefix at training and evaluation. Both keep twelve blocks resident. CUDA Graphs, a shared AdamW schedule and deterministic algorithms apply to both sides.
+
+| Study | Fixed 4 | Fixed 5 | Fixed 6 | Fixed 10 | Fixed 12 | Every eighth | Within 2 pp for every eighth |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| 1.4M byte | 25.39 s | 30.10 s | 34.31 s | 54.05 s | 64.41 s | 31.38 s | 1/4 |
+| 297M token | 38.57 s | 45.40 s | 50.26 s | 72.48 s | 83.41 s | 46.82 s | 4/4 |
+
+Times are medians through verified reload. The allowance is two absolute percentage points below each seed's best fixed development accuracy. BPB is reported separately. Both studies use four matched seeds with reversed run orders. The 297M diagnostic uses about 0.66M predicted tokens per run. It cannot establish the time needed to train an LLM to the same quality.
+
+[All endpoints, curves and costs](contexts/selective/README.md) · [Matched block counts](contexts/selective/cost.md) · [Shared and routed experts](contexts/selective/mixture.md) · [Frozen protocol](selective_protocol.md)
 
 ## RTX A6000 benchmarks
 
@@ -55,7 +69,7 @@ Final weight hashes matched within all three pairs. All 72 recorded loss segment
 
 [Paired results and uncertainty](contexts/replay/README.md) · [Execution protocol](replay_protocol.md) · [Original single-seed pilot](contexts/small/graphs.md)
 
-## Which depth is fastest for a given accuracy allowance?
+## Earlier growth study with eight initial blocks
 
 We compared five fixed depths with one switch from eight to twelve blocks after update 2,048. Each of four new seeds covered all six schedules on the same GPU with CUDA Graphs, matching initial weights and 6,144 batches. The eight-block and growing models had identical weight hashes at the switch.
 
@@ -70,15 +84,11 @@ We compared five fixed depths with one switch from eight to twelve blocks after 
 | 12 | 56.88 | 1.6267 | 68.968% | 0.079 |
 | 8 → 12 | 51.55 | 1.6579 | 68.411% | 0.739 |
 
-The [two-point allowance](contexts/prefix/tolerance.md) was exploratory. When we allowed accuracy to fall up to two percentage points below the best fixed model and set no BPB limit, **six blocks** were fastest on every seed. The median paired pass speedup over twelve was **1.865×**. The six-block model missed the original BPB limit every time. Keeping BPB ≤ 1.65 and lowering the accuracy floor to 67% gave four hits for twelve, three for ten and none for growth.
+The [two-point allowance](contexts/prefix/tolerance.md) was exploratory. This earlier grid did not include five blocks. When we allowed accuracy to fall up to two percentage points below the best fixed model and set no BPB limit, **six blocks** were fastest on every seed. The median paired pass speedup over twelve was **1.865×**. The six-block model missed the original BPB limit every time. Keeping BPB ≤ 1.65 and lowering the accuracy floor to 67% gave four hits for twelve, three for ten and none for growth.
 
 All variants kept twelve blocks in memory and used a shared training recipe. Independent tuning and evaluation on new projects remain open. The final test set stayed sealed.
 
 [Prespecified protocol](prefix_protocol.md) · [Per-seed results and clock curves](contexts/prefix/README.md) · [Measurements (CSV)](contexts/prefix/prefix.csv)
-
-### Selective updates under study
-
-The [selective update protocol](selective_protocol.md) compares periodically using all twelve blocks and freezing lower layers against fixed depths. A [separate 297M experiment](selective_tokens.md) uses a lossless code tokenizer. It measures next-token accuracy, so compare those scores only within that experiment. The tables above cover completed byte-level runs.
 
 ## Repeatability at 303M
 
@@ -101,6 +111,12 @@ For GPU runs, the recorded environment used PyTorch 2.6.0 with CUDA 12.4, NumPy 
 ```sh
 export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
 mkdir -p reproduction
+# Run each selective comparison in a fresh directory
+export CUBLAS_WORKSPACE_CONFIG=:4096:8
+(mkdir reproduction/byte && cd reproduction/byte && python3 -Bu -m selective_train small 171137 > run.log)
+(mkdir reproduction/code && cd reproduction/code && python3 -Bu -m selective_train tokens 171137 > run.log)
+(mkdir reproduction/experts && cd reproduction/experts && python3 -Bu -m moe_train > run.log)
+unset CUBLAS_WORKSPACE_CONFIG
 # Six depth schedules on one paired seed at 1.4M
 (mkdir reproduction/prefix-118043 && cd reproduction/prefix-118043 && python3 -Bu -m prefix_train 118043 > run.log)
 # Short comparisons at 1.4M, 114M and 303M

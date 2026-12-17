@@ -520,11 +520,19 @@ class RoutingTests(unittest.TestCase):
             self.assertTrue(set(groups.tolist()) <= set(ids.tolist()))
 
     def test_selected_only_matches_explicit_forward_and_gradients(self):
+        for tied in (False, True):
+            with self.subTest(tied=tied):
+                self.compare_dispatch(tied)
+
+    def compare_dispatch(self, tied):
         from moe_train import Mixture
         from stream_model import Block
 
         torch.manual_seed(19)
         ff = Mixture(Block(8, False)).double()
+        if tied:
+            with torch.no_grad():
+                ff.router.weight.zero_()
         x = torch.randn(2, 32, 8, dtype=torch.float64, requires_grad=True)
         y = ff(x)
         flat = x.reshape(-1, 8)
@@ -538,8 +546,14 @@ class RoutingTests(unittest.TestCase):
         expected = (shared + torch.stack(pieces)).view_as(y)
         torch.testing.assert_close(y, expected)
         args = [x, *ff.parameters()]
-        grads = torch.autograd.grad(y.sum(), args)
-        ref = torch.autograd.grad(expected.sum(), args)
+        upstream = torch.randn_like(y)
+        grads = torch.autograd.grad(y, args, upstream)
+        ref = torch.autograd.grad(expected, args, upstream)
+        if tied:
+            self.assertEqual(ff.load.tolist(), [64, 0, 0, 0])
+            for v, grad in zip(args, grads, strict=True):
+                if v is ff.up or v is ff.down:
+                    self.assertEqual(int(grad[1:].count_nonzero()), 0)
         for actual, want in zip(grads, ref, strict=True):
             torch.testing.assert_close(actual, want)
         self.assertGreater(
