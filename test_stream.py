@@ -454,3 +454,50 @@ class SmallRateGroupTests(unittest.TestCase):
                     if arm in p.LOCAL and name.startswith("blocks."):
                         start = p.STEPS - p.count(arm, int(name.split(".")[1]))
                     self.assertEqual(mapping[id(param)], start)
+
+
+@unittest.skipIf(torch is None, "Install PyTorch for selective update checks")
+class SelectiveTrainingTests(unittest.TestCase):
+    def test_token_shape_and_causality(self):
+        from selective_tokens import TokenLM
+
+        with torch.device("meta"):
+            net = TokenLM()
+        self.assertEqual(sum(v.numel() for v in net.parameters()), 297344256)
+        net = TokenLM(44, 5)
+        ids = torch.tensor([[77, 0, 4095, 38, -100, -100]])
+        with torch.no_grad():
+            z = net(ids)
+            self.assertTrue(torch.equal(z, net(ids, 4)))
+            self.assertTrue(
+                torch.equal(
+                    z[:, :4], net(ids.clamp_min(4).masked_fill(ids == 0, 0))[:, :4]
+                )
+            )
+            self.assertEqual(tuple(z.shape), (1, 6, 4096))
+
+    def test_switch_freezes_weights_and_moments(self):
+        from selective_train import freeze_prefix, verify
+        from stream_model import StreamLM
+
+        net = StreamLM(8, 12, 4)
+        opt = torch.optim.AdamW(net.parameters(), lr=0.001)
+        x = torch.tensor([[7, 1, 55, 3]])
+        for i in range(8):
+            opt.zero_grad(set_to_none=True)
+            if i == 1:
+                freeze_prefix(net)
+                weights = [
+                    (v, v.detach().clone(), opt.state[v]["exp_avg"].clone())
+                    for v in net.parameters()
+                    if not v.requires_grad
+                ]
+                active = net.blocks[10].out.weight.detach().clone()
+            net(x).square().mean().backward()
+            opt.step()
+        for v, w, m in weights:
+            self.assertIsNone(v.grad)
+            self.assertTrue(torch.equal(v, w))
+            self.assertTrue(torch.equal(opt.state[v]["exp_avg"], m))
+        self.assertFalse(torch.equal(net.blocks[10].out.weight, active))
+        verify(net, opt, "freeze", 8)
