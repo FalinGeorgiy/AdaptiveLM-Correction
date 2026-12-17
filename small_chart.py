@@ -8,9 +8,16 @@ import small_plan as p
 from small_report import audit
 
 
-def chart(arms):
+def chart(arms, growth=False):
     curves = [a["curve"] for a in arms]
-    colors = ("#067666", "#AC401D")
+    palette = {4: "#067666", 6: "#3858B1", 8: "#9849A4", 12: "#AC401D"}
+    depths = [c[0]["depth"] for c in curves]
+    colors = list(palette.values()) if growth else [palette[d] for d in depths]
+    names = (
+        ["4 blocks", "Staged", "Late", "12 blocks"]
+        if growth
+        else [f"{d} blocks" for d in depths]
+    )
     print(
         '<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="680" viewBox="0 0 1060 680" role="img" aria-labelledby="name description">'
     )
@@ -18,7 +25,7 @@ def chart(arms):
         '<title id="name">Development quality by elapsed time and training updates</title>'
     )
     print(
-        '<desc id="description">Comparison of 4 and 12 active blocks in a matched Transformer. Dashed lines mark joint quality thresholds.</desc>'
+        '<desc id="description">Comparison of active block counts in a matched Transformer. Dashed lines mark joint quality thresholds.</desc>'
     )
     print(
         '<rect width="1060" height="680" fill="#FAFCFE"/><g font-family="Arial, Helvetica, sans-serif">'
@@ -42,9 +49,10 @@ def chart(arms):
         "1.40M parameters   /   50.33M C and C++ byte predictions   /   one development seed",
         15,
     )
-    for x, color, depth in zip((740, 884), colors, (p.SHORT, p.DEPTH), strict=True):
+    for j, (color, name) in enumerate(zip(colors, names, strict=True)):
+        x = 884 - 133 * (len(depths) - 1 - j)
         line(x, 36, x + 22, 36, color, 3)
-        label(x + 30, 41, f"{depth} blocks", 16, color, weight=700)
+        label(x + 30, 41, name, 16, color, weight=700)
     for y, key, title, scale, threshold in (
         (132, "bpb", "Bits per byte ↓", 1, p.TARGET),
         (398, "accuracy", "Accuracy ↑", 100, p.ACCURACY),
@@ -113,4 +121,16 @@ def chart(arms):
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("log", type=Path)
-    chart(audit(ap.parse_args().log.read_text())[2])
+    ap.add_argument("--growth", action="store_true")
+    args = ap.parse_args()
+    if args.growth:
+        from small_horizon_report import read
+
+        fixed, schedules = read(args.log)
+        chart([fixed[4], *schedules.values(), fixed[12]], True)
+    elif args.log.is_dir():
+        from small_frontier import load
+
+        chart(list(load(args.log).values()))
+    else:
+        chart(audit(args.log.read_text())[2])

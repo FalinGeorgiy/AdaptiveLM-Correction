@@ -21,7 +21,7 @@ def digest(value):
 
 
 def audit(text, order=p.ARMS):
-    require(order in (p.ARMS, p.MIDDLE), "Unexpected schedule")
+    require(order in (p.ARMS, p.MIDDLE, p.GROWTH), "Unexpected schedule")
     lines = text.strip().splitlines()
     require(
         lines and lines[-1] == "SMALL_OK" and lines.count("SMALL_OK") == 1,
@@ -58,7 +58,7 @@ def audit(text, order=p.ARMS):
         last, hit = 0, None
         for step, r in zip(grid, curve, strict=True):
             require(
-                r["step"] == step and r["depth"] == p.DEPTHS[arm],
+                r["step"] == step and r["depth"] == p.active(arm, step),
                 "Wrong depth or step",
             )
             require(
@@ -69,7 +69,11 @@ def audit(text, order=p.ARMS):
                 "Invalid point",
             )
             last = r["elapsed"]
-            if p.reached(r) and hit is None:
+            if (
+                p.reached(r)
+                and hit is None
+                and (arm in p.DEPTHS or r["depth"] == p.DEPTH)
+            ):
                 require(
                     digest(r.get("checkpoint"))
                     and last < r.get("ready", 0) < end["total"],

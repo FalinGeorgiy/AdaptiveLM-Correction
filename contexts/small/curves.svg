@@ -1,11 +1,11 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1060" height="680" viewBox="0 0 1060 680" role="img" aria-labelledby="name description">
 <title id="name">Development quality by elapsed time and training updates</title>
-<desc id="description">Comparison of 4 and 12 active blocks in a matched Transformer. Dashed lines mark joint quality thresholds.</desc>
+<desc id="description">Comparison of active block counts in a matched Transformer. Dashed lines mark joint quality thresholds.</desc>
 <rect width="1060" height="680" fill="#FAFCFE"/><g font-family="Arial, Helvetica, sans-serif">
 <text x="30.00" y="40.00" font-size="26" fill="#162D4A" text-anchor="start" font-weight="700">When does full depth help?</text>
 <text x="30.00" y="66.00" font-size="15" fill="#53677B" text-anchor="start" font-weight="400">1.40M parameters   /   50.33M C and C++ byte predictions   /   one development seed</text>
-<path d="M740.00 36.00 L762.00 36.00" fill="none" stroke="#067666" stroke-width="3" stroke-dasharray="none"/>
-<text x="770.00" y="41.00" font-size="16" fill="#067666" text-anchor="start" font-weight="700">4 blocks</text>
+<path d="M751.00 36.00 L773.00 36.00" fill="none" stroke="#067666" stroke-width="3" stroke-dasharray="none"/>
+<text x="781.00" y="41.00" font-size="16" fill="#067666" text-anchor="start" font-weight="700">4 blocks</text>
 <path d="M884.00 36.00 L906.00 36.00" fill="none" stroke="#AC401D" stroke-width="3" stroke-dasharray="none"/>
 <text x="914.00" y="41.00" font-size="16" fill="#AC401D" text-anchor="start" font-weight="700">12 blocks</text>
 <text x="80.00" y="112.00" font-size="16" fill="#162D4A" text-anchor="start" font-weight="700">Bits per byte ↓   /   seconds</text>

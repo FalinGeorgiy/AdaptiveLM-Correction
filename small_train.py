@@ -88,7 +88,7 @@ def fit(arm, batches, signal, out):
     torch.cuda.empty_cache()
     torch.cuda.reset_peak_memory_stats()
     start = sync()
-    depth = p.DEPTHS[arm]
+    depth = p.active(arm, 1)
     net = model()
     initial = fingerprint(net)
     net.cuda()
@@ -106,6 +106,12 @@ def fit(arm, batches, signal, out):
     total = 0.0
     hit = None
     for i, batch in enumerate(batches, 1):
+        target = p.active(arm, i)
+        if target != depth:
+            with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
+                if not torch.equal(net(probe, depth), net(probe, target)):
+                    raise ValueError("Non-neutral transfer")
+            depth = target
         total += update(net, opt, batch, depth, i)
         if i % p.CHECK:
             continue
@@ -115,7 +121,7 @@ def fit(arm, batches, signal, out):
         row = dict(
             arm=arm, step=i, depth=depth, train=train, elapsed=sync() - start, **metrics
         )
-        if hit is None and p.reached(metrics):
+        if hit is None and (arm in p.DEPTHS or depth == p.DEPTH) and p.reached(metrics):
             row["checkpoint"] = checkpoint(
                 net, signal, depth, metrics, out / (arm + "-target.pt")
             )
@@ -123,9 +129,13 @@ def fit(arm, batches, signal, out):
             hit = i
         emit("point", **row)
     for name, param in net.named_parameters():
-        skipped = name.startswith("blocks.") and int(name.split(".")[1]) >= depth
+        expected = (
+            p.count(arm, int(name.split(".")[1]))
+            if name.startswith("blocks.")
+            else p.STEPS
+        )
         actual = int(opt.state[param]["step"].item()) if param in opt.state else 0
-        if actual != (0 if skipped else p.STEPS):
+        if actual != expected:
             raise ValueError("Wrong optimizer counter")
     if any(
         not block.out.weight.count_nonzero().item()
@@ -150,7 +160,9 @@ def main():
     parser.add_argument("--data", type=Path, required=True)
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--download", action="store_true")
-    parser.add_argument("--middle", action="store_true")
+    group = parser.add_mutually_exclusive_group()
+    group.add_argument("--middle", action="store_true")
+    group.add_argument("--growth", action="store_true")
     args = parser.parse_args()
     if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported():
         raise RuntimeError("CUDA and BF16 required")
@@ -182,7 +194,7 @@ def main():
         score(dummy, signal, depth)
     del dummy, opt
     emit("data", hashes=EXPECTED, setup=sync() - start)
-    arms = p.MIDDLE if args.middle else p.ARMS
+    arms = p.GROWTH if args.growth else p.MIDDLE if args.middle else p.ARMS
     hashes = [fit(arm, batches, signal, args.out) for arm in arms]
     if len(set(hashes)) != 1:
         raise ValueError("Mismatched initializations")

@@ -30,3 +30,24 @@ def rate(step):
         return PEAK * step / WARM
     fraction = (step - WARM) / (STEPS - WARM)
     return PEAK * (0.55 + 0.45 * math.cos(math.pi * fraction))
+
+
+SCHEDULES = {
+    "staged": ((0, 4), (2048, 6), (3072, 8), (4096, 12)),
+    "late": ((0, 4), (5376, 12)),
+}
+GROWTH = tuple(SCHEDULES)
+
+
+def active(arm, step):
+    if not 1 <= step <= STEPS:
+        raise ValueError("Invalid update")
+    if arm in DEPTHS:
+        return DEPTHS[arm]
+    return next(d for start, d in reversed(SCHEDULES[arm]) if start < step)
+
+
+def count(arm, block):
+    if arm in DEPTHS:
+        return STEPS if block < DEPTHS[arm] else 0
+    return next(STEPS - start for start, d in SCHEDULES[arm] if block < d)

@@ -235,3 +235,28 @@ Run `python verify_horizon_data.py --data data --download --history` from a full
 [See the measured fit, save and reload times](contexts/horizon/checkpoint.md). Run `python checkpoint_check.py --require-cuda --download --data data --out reproduction/checkpoint` to test the public training and evaluation commands in fresh processes. This requires about 1 GB of temporary space for two float32 checkpoints. The script reuses D training and validation windows and the matched eight-byte schedules. It runs late first and wide second on seed 519257. Each pair uses a common extra shuffle in the local CLI. The training subprocess timer includes reading files, training, computing the final digest, saving weights and exiting. The complete timer also includes starting another process to verify the weight digest and score the same validation file. The temporary checkpoints are removed automatically. Keep the two JSON logs and manifest for inspection.
 
 This check has a single fixed order and no independent test evaluation. Use it to validate serialization and show the overhead outside the fit timer. Its elapsed times do not enter the four-seed estimates.
+
+## Small-model development experiments
+
+Use a BF16-capable CUDA system, PyTorch 2.6.0 with CUDA 12.4 and NumPy 2.2.2 for the recorded setup. Each job builds the same byte windows from public, hash-pinned archives. Public downloads include ten archives because earlier evaluation exclusions include two transfer projects. No credentials or private corpus are required. The model uses eight projects. Keep artifacts and source archives out of version control.
+
+```sh
+mkdir -p reproduction
+python -Bu small_train.py --data data/small --download --out reproduction/base > reproduction/base.log
+python -Bu small_train.py --middle --data data/small --download --out reproduction/middle > reproduction/middle.log
+python -Bu small_forks.py --data data/small --download > reproduction/forks.log
+python -Bu small_train.py --growth --data data/small --download --out reproduction/growth > reproduction/growth.log
+```
+
+[Initial pair](small_protocol.md) · [Supplementary controls](small_middle.md) · [Fork diagnostic](small_forks.md) · [Growth horizon](small_horizon.md). The first timer for each fit excludes shared data setup and the discarded warm-up. Provider runtime includes that work. The probe runner has its own diagnostic timer. The fixed-depth and growth scripts verify the checkpoint locally in the job. Raw weights are not exported by the remote experiment.
+
+For offline reproduction, use the standard-library commands below on the archived logs. The reports require complete, matched runs.
+
+```sh
+python small_report.py contexts/small/run.log
+python small_frontier.py contexts/small
+python small_frontier.py contexts/small --csv
+python small_fork_report.py contexts/small
+python small_horizon_report.py contexts/small
+python small_budget.py contexts/small/run.log
+```

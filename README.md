@@ -9,6 +9,14 @@ AdaptiveLM-Correction tests when a Transformer needs all its layers. We train fr
 
 [Colab setup](BENCHMARKS.md#private-colab-setup) · [Train on your files](BENCHMARKS.md#train-on-local-files) · [Reproduce the studies](BENCHMARKS.md) · [Research audit](audit/README.md)
 
+## Small models, 50.33 million byte predictions
+
+**Neither [growth schedule](contexts/small/growth.md) reached the joint target.** Staged growth finished a pass in 154.26 seconds at 1.722847 BPB. Late growth took 109.28 seconds at 1.733346 BPB. Full depth took 242.59 seconds at 1.609052 BPB. These shorter pass times do not establish a speedup at matched quality.
+
+The [four fixed depths](contexts/small/depths.md) share starting weights and the same C/C++ stream. Only 12 blocks met the joint development target of 1.65 BPB and 69% accuracy. The verified checkpoint took 210.12 seconds. Four blocks led at the end of the common clock window. These are prefixes at one width, with no independent per-depth tuning yet.
+
+[Paired probes](contexts/small/forks.md) compared staying with activating the next blocks at three common states. All short and longer decisions favored staying. An always-stay rule would have matched them. The diagnostic took 62.06 seconds in probes alone. No test scores were used. See the [design](small_protocol.md), [timing calculation](contexts/small/budget.md) and [replication plan](small_search.md).
+
 ## Automatic activation over 8,192 steps
 
 On one Tesla T4, each schedule saw 8,388,608 next-byte targets from Git and RocksDB. The controller used separate files to decide when to enable more blocks. The watch set measured progress independently. Test scoring began after all three runs finished.

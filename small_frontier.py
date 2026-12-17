@@ -119,6 +119,8 @@ def report(results):
     out.extend(
         [
             "",
+            "![Four depth curves](depths.svg)",
+            "",
             "## End of common support",
             "",
             "| Budget | Best BPB depth | BPB | Accuracy | Latest completed step |",

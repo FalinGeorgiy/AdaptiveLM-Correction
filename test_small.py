@@ -175,3 +175,109 @@ class SwitchTests(unittest.TestCase):
             [i for i in range(p.CHECK, p.STEPS + 1, p.CHECK) if decide("late", i, [])],
             [5376],
         )
+
+
+class FixedDepthTests(unittest.TestCase):
+    def test_middle_arms_must_match(self):
+        rows = fixture()
+        for row in rows:
+            if row.get("arm"):
+                row["arm"] = {"four": "eight", "full": "six"}[row["arm"]]
+                if row["kind"] == "point":
+                    row["depth"] = p.DEPTHS[row["arm"]]
+        audit(encode(rows), p.MIDDLE)
+        with self.assertRaises(ValueError):
+            audit(encode(rows))
+
+    def test_budget_selection_uses_only_completed_points(self):
+        from small_frontier import common, step_flops
+
+        self.assertTrue(all(step_flops(d) < step_flops(d + 1) for d in (4, 6, 8)))
+
+        def curve(times, losses):
+            return dict(
+                curve=[
+                    dict(elapsed=t, bpb=b, accuracy=0.5)
+                    for t, b in zip(times, losses, strict=True)
+                ]
+            )
+
+        grid = list(
+            common(
+                {
+                    4: curve([1, 3, 6], [3.0, 1.9, 1.8]),
+                    6: curve([2, 4, 8], [2.5, 2.0, 1.0]),
+                },
+                "elapsed",
+            )
+        )
+        self.assertEqual([(t, d) for t, d, _ in grid], [(2, 6), (3, 4), (4, 4), (6, 4)])
+
+
+class GrowthTests(unittest.TestCase):
+    def test_schedule_and_optimizer_age(self):
+        for arm in (*p.ARMS, *p.MIDDLE, *p.GROWTH):
+            sequence = [p.active(arm, i) for i in range(1, p.STEPS + 1)]
+            for block in range(p.DEPTH):
+                self.assertEqual(p.count(arm, block), sum(d > block for d in sequence))
+        self.assertEqual(
+            [p.active("staged", i) for i in (2048, 2049, 3072, 3073, 4096, 4097)],
+            [4, 6, 6, 8, 8, 12],
+        )
+        self.assertEqual([p.active("late", i) for i in (5376, 5377)], [4, 12])
+
+
+class ForkTests(unittest.TestCase):
+    def test_decision_recomputed_from_immutable_log(self):
+        from pathlib import Path
+
+        from small_fork_report import audit_forks
+        from small_frontier import load
+
+        root = Path(__file__).parent / "contexts" / "small"
+        initial = load(root)[4]["initial"]
+        text = (root / "forks.log").read_text()
+        forks, _ = audit_forks(text, initial)
+        self.assertEqual(len(forks), 3)
+        lines = text.splitlines()
+        for attr, value in (
+            ("choices", {"64": True, "512": True}),
+            ("retained", 1),
+            ("executed", 2),
+        ):
+            row = json.loads(lines[1][6:])
+            row[attr] = value
+            bad = [lines[0], "SMALL " + json.dumps(row), *lines[2:]]
+            with self.assertRaises(ValueError):
+                audit_forks("\n".join(bad), initial)
+
+
+class TargetChecks(unittest.TestCase):
+    def test_partial_depth_cannot_qualify_for_a_growth_target(self):
+        rows = fixture()
+        for row in rows:
+            if "arm" not in row:
+                continue
+            row["arm"] = {"four": "staged", "full": "late"}[row["arm"]]
+            if row["kind"] == "point":
+                row["depth"] = p.active(row["arm"], row["step"])
+        rows[3]["accuracy"] = 0.9
+        _, _, runs = audit(encode(rows), p.GROWTH)
+        self.assertIsNone(runs[0]["hit"])
+        rows[3].update(ready=257, checkpoint="c" * 64)
+        with self.assertRaises(ValueError):
+            audit(encode(rows), p.GROWTH)
+
+    def test_earned_target_does_not_imply_endpoint_parity(self):
+        import copy
+        from pathlib import Path
+
+        from small_frontier import load
+        from small_horizon_report import compare
+
+        fixed = load(Path(__file__).parent / "contexts" / "small")
+        candidate = copy.deepcopy(fixed[12])
+        candidate["curve"][-1]["accuracy"] -= 0.01
+        doc = compare(fixed, {"staged": candidate})
+        self.assertIn("1.000×", doc)
+        self.assertIn("Staged missed endpoint parity", doc)
