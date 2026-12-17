@@ -578,3 +578,68 @@ class RoutingTests(unittest.TestCase):
         self.assertEqual(sum(v.numel() for v in net.parameters()), m.size("D12")[0])
         net.blocks = torch.nn.ModuleList(ExpertBlock(b) for b in net.blocks)
         self.assertEqual(sum(v.numel() for v in net.parameters()), m.size("M12")[0])
+
+
+@unittest.skipIf(torch is None, "Install PyTorch for gradient routing checks")
+class CoherenceTests(unittest.TestCase):
+    def test_moment_subtraction_removes_old_routes(self):
+        from gradient_train import Routed, coherence, snapshot
+
+        net = Routed(8, 6, 4)
+        opt = torch.optim.AdamW(net.parameters(), lr=0.0001, betas=(0.9, 0.95))
+
+        def step(sign):
+            for i, b in enumerate(net.blocks):
+                for v in (b.out.weight, b.down.weight):
+                    v.grad = torch.full_like(v, sign if i == 1 else 1.0)
+            opt.step()
+
+        step(9.0)
+        prior = snapshot(net, opt)
+        for j in range(16):
+            step((-1.0) ** j)
+        scores = coherence(net, opt, prior, 16)
+        self.assertAlmostEqual(scores[0], 1.0, places=5)
+        self.assertAlmostEqual(scores[1], ((1 - 0.9) / (1 + 0.9)) ** 2, places=5)
+
+    def test_sparse_gradients_and_export(self):
+        import os
+        import tempfile
+
+        from gradient_train import CodeNet, export, hash_state, verify
+
+        net = CodeNet(128, 5)
+        opt = torch.optim.AdamW(net.parameters(), lr=0.0001)
+        batch = torch.randint(0, 200, (2, 6))
+        net(batch, (0, 3)).square().mean().backward()
+        opt.step()
+        verify(net, opt, [1, 0, 0, 1, 0], 1)
+        for i, b in enumerate(net.blocks):
+            self.assertEqual(b.out.weight.grad is not None, i in (0, 3))
+        sha = hash_state(net.state_dict())
+
+        def measure(model, signal, d):
+            with torch.no_grad():
+                return float(model(signal, d).sum())
+
+        with tempfile.TemporaryDirectory() as td:
+            old = os.getcwd()
+            try:
+                os.chdir(td)
+                self.assertEqual(
+                    export(net, batch, 5, measure(net, batch, 5), measure), sha
+                )
+                self.assertEqual(hash_state(net.state_dict()), sha)
+            finally:
+                os.chdir(old)
+
+    def test_meta_counts(self):
+        import gradient_plan as g
+        from gradient_train import initialize
+
+        with torch.device("meta"):
+            for size, (_, d, *_) in g.SIZES.items():
+                net = initialize(size)
+                self.assertEqual(
+                    sum(v.numel() for v in net.parameters()), g.param_count(size, d)
+                )
