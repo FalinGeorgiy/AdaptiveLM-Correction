@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-mixture-mask-64",
+  "state": "succeeded",
+  "gpu": "rtx_a6000",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 600,
+  "exit": 0,
+  "started": "2026-12-17T12:11:49.649721Z",
+  "finished": "2026-12-17T12:15:31.705767Z",
+  "created": "2026-12-17T12:11:39.693047Z",
+  "cost": 0.044106,
+  "digest": "16c595ec7220b44f3f19482d1d953ec47d0d53698eb01e7cfd822f9cb1ca398f"
+}

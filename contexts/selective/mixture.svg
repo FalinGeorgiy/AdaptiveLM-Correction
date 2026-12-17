@@ -1,0 +1,143 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="808" viewBox="0 0 1000 808" role="img"><title>Can sparse experts and selective depth beat a fixed model?</title>
+<rect x="0.00" y="0.00" width="1000.00" height="808.00" fill="#F7FAFC" rx="3"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="32.00" y="43.00" text-anchor="start" font-weight="700" font-size="25" fill="#132B43">Can sparse experts and selective depth beat a fixed model?</text>
+<text x="32.00" y="74.00" text-anchor="start" font-weight="400" font-size="15" fill="#4C6577">C/C++ next-byte prediction on RTX A6000. Lower BPB is better. Each panel shows one seed.</text>
+<rect x="32.00" y="103.00" width="23.00" height="4.00" fill="#132B43" rx="3"/>
+<text x="64.00" y="110.00" text-anchor="start" font-weight="700" font-size="15" fill="#132B43">Fastest eligible fixed</text>
+<rect x="267.00" y="103.00" width="23.00" height="4.00" fill="#007667" rx="3"/>
+<text x="299.00" y="110.00" text-anchor="start" font-weight="700" font-size="15" fill="#007667">MoE 12</text>
+<rect x="502.00" y="103.00" width="23.00" height="4.00" fill="#AB4929" rx="3"/>
+<text x="534.00" y="110.00" text-anchor="start" font-weight="700" font-size="15" fill="#AB4929">MoE every8</text>
+<rect x="737.00" y="103.00" width="23.00" height="4.00" fill="#7C59AF" rx="3"/>
+<text x="769.00" y="110.00" text-anchor="start" font-weight="700" font-size="15" fill="#7C59AF">MoE 5</text>
+<text x="80.00" y="159.00" text-anchor="start" font-weight="700" font-size="15" fill="#132B43">Seed 135061   ·   Fastest eligible fixed D6</text>
+<rect x="80.00" y="183.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="80.00" y="183.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="72.00" y="187.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">4.30</text>
+<text x="80.00" y="390.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">0 s</text>
+<rect x="173.50" y="183.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="80.00" y="230.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="72.00" y="234.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">4.05</text>
+<text x="173.50" y="390.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">3 s</text>
+<rect x="267.00" y="183.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="80.00" y="277.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="72.00" y="281.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">3.80</text>
+<text x="267.00" y="390.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">6 s</text>
+<rect x="360.50" y="183.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="80.00" y="324.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="72.00" y="328.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">3.55</text>
+<text x="360.50" y="390.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">9 s</text>
+<rect x="454.00" y="183.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="80.00" y="371.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="72.00" y="375.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">3.30</text>
+<text x="454.00" y="390.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">12 s</text>
+<path d="M101.90,195.19 H112.45V241.53 H123.03V269.43 H133.76V299.22 H144.49V324.78 H155.19V335.42" fill="none" stroke="#132B43" stroke-width="2.3"/>
+<line x1="155.19" y1="335.42" x2="160.00" y2="335.42" stroke="#132B43" stroke-width="1.8" stroke-dasharray="3 3"/>
+<circle cx="160.00" cy="335.42" r="3.7" fill="#132B43"/>
+<path d="M158.31,195.54 H206.68V245.87 H255.96V274.85 H303.95V308.55 H351.72V336.47 H400.78V349.03" fill="none" stroke="#007667" stroke-width="2.3"/>
+<line x1="400.78" y1="349.03" x2="421.01" y2="349.03" stroke="#007667" stroke-width="1.8" stroke-dasharray="3 3"/>
+<circle cx="421.01" cy="349.03" r="3.7" fill="#007667"/>
+<path d="M150.40,189.30 H181.77V243.37 H212.36V270.60 H243.59V310.28 H275.16V340.78 H306.42V353.92" fill="none" stroke="#AB4929" stroke-width="2.3"/>
+<line x1="306.42" y1="353.92" x2="326.55" y2="353.92" stroke="#AB4929" stroke-width="1.8" stroke-dasharray="3 3"/>
+<circle cx="326.55" cy="353.92" r="3.7" fill="#AB4929"/>
+<path d="M117.39,196.70 H138.92V242.74 H159.95V271.05 H181.09V309.88 H201.97V338.90 H222.61V353.64" fill="none" stroke="#7C59AF" stroke-width="2.3"/>
+<line x1="222.61" y1="353.64" x2="232.67" y2="353.64" stroke="#7C59AF" stroke-width="1.8" stroke-dasharray="3 3"/>
+<circle cx="232.67" cy="353.64" r="3.7" fill="#7C59AF"/>
+<text x="560.00" y="159.00" text-anchor="start" font-weight="700" font-size="15" fill="#132B43">Seed 336353   ·   Fastest eligible fixed M5</text>
+<rect x="560.00" y="183.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="560.00" y="183.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="552.00" y="187.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">4.30</text>
+<text x="560.00" y="390.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">0 s</text>
+<rect x="653.50" y="183.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="560.00" y="230.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="552.00" y="234.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">4.05</text>
+<text x="653.50" y="390.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">3 s</text>
+<rect x="747.00" y="183.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="560.00" y="277.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="552.00" y="281.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">3.80</text>
+<text x="747.00" y="390.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">6 s</text>
+<rect x="840.50" y="183.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="560.00" y="324.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="552.00" y="328.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">3.55</text>
+<text x="840.50" y="390.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">9 s</text>
+<rect x="934.00" y="183.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="560.00" y="371.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="552.00" y="375.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">3.30</text>
+<text x="934.00" y="390.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">12 s</text>
+<path d="M596.92,203.63 H618.64V248.38 H639.56V274.26 H660.75V311.98 H681.62V342.85 H702.63V357.24" fill="none" stroke="#132B43" stroke-width="2.3"/>
+<line x1="702.63" y1="357.24" x2="712.71" y2="357.24" stroke="#132B43" stroke-width="1.8" stroke-dasharray="3 3"/>
+<circle cx="712.71" cy="357.24" r="3.7" fill="#132B43"/>
+<path d="M638.09,196.63 H686.80V250.10 H736.07V276.22 H784.94V305.53 H834.68V331.22 H883.00V346.63" fill="none" stroke="#007667" stroke-width="2.3"/>
+<line x1="883.00" y1="346.63" x2="903.17" y2="346.63" stroke="#007667" stroke-width="1.8" stroke-dasharray="3 3"/>
+<circle cx="903.17" cy="346.63" r="3.7" fill="#007667"/>
+<path d="M635.17,199.86 H667.40V241.74 H699.65V269.11 H731.53V308.95 H762.81V335.91 H795.36V350.18" fill="none" stroke="#AB4929" stroke-width="2.3"/>
+<line x1="795.36" y1="350.18" x2="816.06" y2="350.18" stroke="#AB4929" stroke-width="1.8" stroke-dasharray="3 3"/>
+<circle cx="816.06" cy="350.18" r="3.7" fill="#AB4929"/>
+<text x="80.00" y="437.00" text-anchor="start" font-weight="700" font-size="15" fill="#132B43">Seed 531449   ·   Fastest eligible fixed M5</text>
+<rect x="80.00" y="461.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="80.00" y="461.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="72.00" y="465.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">4.30</text>
+<text x="80.00" y="668.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">0 s</text>
+<rect x="173.50" y="461.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="80.00" y="508.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="72.00" y="512.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">4.05</text>
+<text x="173.50" y="668.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">3 s</text>
+<rect x="267.00" y="461.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="80.00" y="555.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="72.00" y="559.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">3.80</text>
+<text x="267.00" y="668.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">6 s</text>
+<rect x="360.50" y="461.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="80.00" y="602.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="72.00" y="606.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">3.55</text>
+<text x="360.50" y="668.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">9 s</text>
+<rect x="454.00" y="461.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="80.00" y="649.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="72.00" y="653.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">3.30</text>
+<text x="454.00" y="668.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">12 s</text>
+<path d="M118.17,481.91 H139.33V520.91 H160.57V553.35 H182.04V589.15 H203.16V618.20 H224.57V636.45" fill="none" stroke="#132B43" stroke-width="2.3"/>
+<line x1="224.57" y1="636.45" x2="234.65" y2="636.45" stroke="#132B43" stroke-width="1.8" stroke-dasharray="3 3"/>
+<circle cx="234.65" cy="636.45" r="3.7" fill="#132B43"/>
+<path d="M160.98,477.74 H209.51V516.87 H258.41V550.41 H307.18V581.32 H356.25V609.76 H405.98V626.47" fill="none" stroke="#007667" stroke-width="2.3"/>
+<line x1="405.98" y1="626.47" x2="427.14" y2="626.47" stroke="#007667" stroke-width="1.8" stroke-dasharray="3 3"/>
+<circle cx="427.14" cy="626.47" r="3.7" fill="#007667"/>
+<path d="M151.58,480.07 H183.01V515.50 H214.69V549.24 H246.61V582.86 H278.72V611.36 H309.60V630.80" fill="none" stroke="#AB4929" stroke-width="2.3"/>
+<line x1="309.60" y1="630.80" x2="329.73" y2="630.80" stroke="#AB4929" stroke-width="1.8" stroke-dasharray="3 3"/>
+<circle cx="329.73" cy="630.80" r="3.7" fill="#AB4929"/>
+<text x="560.00" y="437.00" text-anchor="start" font-weight="700" font-size="15" fill="#132B43">Seed 735781   ·   Fastest eligible fixed D4</text>
+<rect x="560.00" y="461.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="560.00" y="461.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="552.00" y="465.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">4.30</text>
+<text x="560.00" y="668.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">0 s</text>
+<rect x="653.50" y="461.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="560.00" y="508.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="552.00" y="512.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">4.05</text>
+<text x="653.50" y="668.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">3 s</text>
+<rect x="747.00" y="461.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="560.00" y="555.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="552.00" y="559.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">3.80</text>
+<text x="747.00" y="668.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">6 s</text>
+<rect x="840.50" y="461.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="560.00" y="602.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="552.00" y="606.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">3.55</text>
+<text x="840.50" y="668.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">9 s</text>
+<rect x="934.00" y="461.00" width="1.00" height="188.00" fill="#DAE3EA" rx="3"/>
+<rect x="560.00" y="649.00" width="374.00" height="1.00" fill="#DAE3EA" rx="3"/>
+<text x="552.00" y="653.00" text-anchor="end" font-weight="400" font-size="12" fill="#4C6577">3.30</text>
+<text x="934.00" y="668.00" text-anchor="middle" font-weight="400" font-size="12" fill="#4C6577">12 s</text>
+<path d="M576.24,474.14 H584.35V523.69 H592.28V549.74 H600.13V582.14 H607.98V605.84 H615.83V618.48" fill="none" stroke="#132B43" stroke-width="2.3"/>
+<line x1="615.83" y1="618.48" x2="619.65" y2="618.48" stroke="#132B43" stroke-width="1.8" stroke-dasharray="3 3"/>
+<circle cx="619.65" cy="618.48" r="3.7" fill="#132B43"/>
+<path d="M641.33,469.74 H690.30V522.73 H739.49V554.55 H787.58V593.38 H837.31V621.31 H887.47V638.95" fill="none" stroke="#007667" stroke-width="2.3"/>
+<line x1="887.47" y1="638.95" x2="908.61" y2="638.95" stroke="#007667" stroke-width="1.8" stroke-dasharray="3 3"/>
+<circle cx="908.61" cy="638.95" r="3.7" fill="#007667"/>
+<path d="M636.97,470.79 H668.86V518.45 H700.58V545.06 H733.23V577.27 H765.03V607.08 H796.81V624.68" fill="none" stroke="#AB4929" stroke-width="2.3"/>
+<line x1="796.81" y1="624.68" x2="817.18" y2="624.68" stroke="#AB4929" stroke-width="1.8" stroke-dasharray="3 3"/>
+<circle cx="817.18" cy="624.68" r="3.7" fill="#AB4929"/>
+<path d="M598.13,479.21 H618.86V527.06 H640.13V556.65 H660.98V591.71 H681.86V622.36 H703.26V638.99" fill="none" stroke="#7C59AF" stroke-width="2.3"/>
+<line x1="703.26" y1="638.99" x2="713.77" y2="638.99" stroke="#7C59AF" stroke-width="1.8" stroke-dasharray="3 3"/>
+<circle cx="713.77" cy="638.99" r="3.7" fill="#7C59AF"/>
+<text x="32.00" y="733.00" text-anchor="start" font-weight="400" font-size="15" fill="#4C6577">Steps carry forward the latest development check. Dotted segments include export and verification.</text>
+<text x="32.00" y="759.00" text-anchor="start" font-weight="400" font-size="15" fill="#4C6577">Dots mark the verified pass. The fixed reference must finish within two accuracy points of the best fixed score.</text>
+<text x="32.00" y="785.00" text-anchor="start" font-weight="400" font-size="14" fill="#4C6577">D = dense. M = mixture. If M5 is the fastest qualifying fixed model, only its dark line is shown.</text>
+</g></svg>
