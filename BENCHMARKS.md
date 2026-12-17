@@ -2,6 +2,24 @@
 
 [Back to the project](README.md) · [Progressive training](contexts/growth/README.md) · [Run instructions](#reproduce-the-experiments)
 
+## Automatic activation at 114M and 303M
+
+[Run the online notebook in Colab](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/online.ipynb) · [Protocol](auto_protocol.md) · [Pinned training code](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/1945ede39b098473e7fc14e7caa5f6fba33e94b1)
+
+Use a fresh CUDA environment with PyTorch and NumPy. The first run downloads public source archives, checks SHA-256 and partitions files. Keep the three model files per size in temporary storage. The test pass reloads them once all three schedules at that size have finished. The notebook runs the pinned version and returns to the current revision for reporting.
+
+```sh
+export OMP_NUM_THREADS=2 OPENBLAS_NUM_THREADS=1
+python auto_train.py --size 114M --data data --download --out reproduction/online114
+python auto_report.py reproduction/online114 --data data
+python auto_report.py reproduction/online114 --csv > reproduction/online114/curve.csv
+python auto_report.py reproduction/online114 --svg > reproduction/online114/comparison.svg
+```
+
+For the larger trial change the size to `303M` and use a new directory. Pass `--seed` to the trainer for replications. The report's `--data` option requires full Git history, NumPy and sources matching the recorded revision. It rebuilds the exact training order and all splits. Add `--download` for an empty cache or omit `--data` to inspect JSON records with standard Python.
+
+The switch reads one scalar per evaluation from the signal files. Its rule is independent of test and watch metrics. Activation and a measured advantage over four are distinct events. If no trigger occurs, the run remains a four-block result even though the checkpoint contains the entire model. The acceptance criteria are in [the protocol](auto_protocol.md).
+
 ## Long runs with identical initialization
 
 [Open the depth-growth notebook in Colab](https://colab.research.google.com/github/FalinGeorgiy/AdaptiveLM-Correction/blob/main/depth.ipynb). The notebook uses the recorded revisions directly. The runs require a CUDA GPU and enough memory for a full 113.85M update. The notebook uses the installed PyTorch runtime. The measured T4 used PyTorch 2.14.1+cu130. Use a separate environment for these experiments. The earlier MLX experiments remain available in [the original notebook](colab.ipynb).
