@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-prefix-637871",
+  "state": "succeeded",
+  "gpu": "rtx_a6000",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 600,
+  "exit": 0,
+  "started": "2026-12-17T11:19:02.84892Z",
+  "finished": "2026-12-17T11:23:40.84642Z",
+  "created": "2026-12-17T11:18:48.448819Z",
+  "cost": 0.053199,
+  "digest": "2991e4fecb3bf599fcac282f023f8de6c81fc2f4912a1463226f3295b8e0657e"
+}

@@ -5,9 +5,26 @@
 
 AdaptiveLM-Correction tests when a Transformer needs all its layers. We train from scratch on C and C++ source files and measure how well the model predicts the next byte.
 
-**The 8,192-step automatic schedule at 114M saved 35.15% through checkpoint verification but missed the quality requirement.** Four active blocks finished fastest. Neither deeper schedule showed a sustained advantage over four under the registered rule. See [measurements and raw logs](contexts/online114/README.md).
+**Growth from eight to twelve blocks missed the joint quality target on all four fresh seeds.** Fixed ten finished sooner and had lower final BPB than growth in all four comparisons. [Prespecified study](prefix_protocol.md) · [Results and clock curves](contexts/prefix/README.md)
 
 [Colab setup](BENCHMARKS.md#private-colab-setup) · [Train on your files](BENCHMARKS.md#train-on-local-files) · [Reproduce the studies](BENCHMARKS.md) · [Research audit](audit/README.md)
+
+## Which depth is fastest for a given accuracy allowance?
+
+In the [four-seed screen](contexts/prefix/README.md), each run used 6,144 updates and 50,331,648 C/C++ byte predictions. Only fixed twelve reached the prespecified joint target of ≤ 1.65 BPB and ≥ 69% accuracy, on three seeds. The first 2,048 updates of fixed eight and growth produced matching weight hashes on every seed. After activation, growth had higher time-averaged BPB than fixed eight and ten across each pair's shared observation window on all four seeds.
+
+| Active blocks | Median verified pass s | Median final BPB | Median final accuracy | Worst loss vs best fixed accuracy (pp) |
+|---|---:|---:|---:|---:|
+| 4 | 22.48 | 1.7492 | 66.675% | 2.484 |
+| 6 | 30.69 | 1.7001 | 67.688% | 1.413 |
+| 8 | 39.84 | 1.6626 | 68.315% | 0.775 |
+| 10 | 47.55 | 1.6472 | 68.681% | 0.696 |
+| 12 | 56.88 | 1.6267 | 68.968% | 0.079 |
+| 8 → 12 | 51.55 | 1.6579 | 68.411% | 0.739 |
+
+An [exploratory allowance of two percentage points](contexts/prefix/tolerance.md) was added after the study began. With that accuracy constraint alone, fixed six was fastest on each seed. Its median paired pass ratio against twelve was 1.865×. It missed 1.65 BPB on every seed. Keeping the BPB limit and lowering the accuracy threshold to 67% gave four hits for twelve, three for ten and none for growth.
+
+These are active prefixes of one resident model with shared hyperparameters. Each seed used the same initial weights, CUDA Graphs, data order and one GPU across all six variants. No new test data were scored. Selecting a depth from these results requires a separate replication for validation.
 
 ## Repeatability at 303M
 
@@ -58,6 +75,8 @@ The [four fixed depths](contexts/small/depths.md) share starting weights and the
 [Paired probes](contexts/small/forks.md) compared staying with activating the next blocks at three common states. All short and longer decisions favored staying. An always-stay rule would have matched them. The diagnostic took 62.06 seconds in probes alone. No test scores were used. See the [design](small_protocol.md), [timing calculation](contexts/small/budget.md) and [replication plan](small_search.md).
 
 ## Automatic activation over 8,192 steps
+
+The 8,192-step automatic schedule at 114M saved 35.15% through checkpoint verification but missed the quality requirement. Four active blocks finished fastest.
 
 On one Tesla T4, each schedule saw 8,388,608 next-byte targets from Git and RocksDB. The controller used separate files to decide when to enable more blocks. The watch set measured progress independently. Test scoring began after all three runs finished.
 

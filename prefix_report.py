@@ -10,6 +10,7 @@ from statistics import median
 
 import prefix_protocol as p
 from replay_report import check_job
+from research import interval
 from small_report import digest
 from stream_report import require
 
@@ -223,6 +224,40 @@ def ready(r):
     return fmt(r["hit"]["time"]) if r["hit"] else "miss"
 
 
+def contrasts(trials):
+    """Descriptive uncertainty on prespecified fixed comparisons, paired by seed."""
+
+    def ci(values, log=False):
+        result = interval(values, log=log)
+        return (
+            f"{result['estimate']:.4f} [{result['t_low']:.4f}, {result['t_high']:.4f}]"
+        )
+
+    out = [
+        "",
+        "## Paired development differences",
+        "",
+        "Growth minus fixed at 6,144 updates. Mean paired differences with descriptive 95% Student intervals over four seeds. Pass ratios divide fixed time by growth time and use geometric means and log-scale intervals. These exploratory intervals are unstable at this sample size. No multiplicity adjustment, equivalence claim or time-to-quality interpretation.",
+        "",
+        "| Reference | Pass ratio | Δ BPB | Δ accuracy (pp) | No worse on both |",
+        "|---:|---:|---:|---:|---:|",
+    ]
+    for k in p.FIXED:
+        logs = []
+        loss = []
+        acc = []
+        for t in trials.values():
+            a, b = t["runs"][k], t["runs"][p.GROW]
+            logs.append(math.log(a["total"] / b["total"]))
+            loss.append(b["curve"][-1]["bpb"] - a["curve"][-1]["bpb"])
+            acc.append(100 * (b["curve"][-1]["accuracy"] - a["curve"][-1]["accuracy"]))
+        ok = sum(x <= 0 and y >= 0 for x, y in zip(loss, acc, strict=True))
+        out.append(
+            f"| {k} | {ci(logs, True)} | {ci(loss)} | {ci(acc)} | {ok}/{len(trials)} |"
+        )
+    return out
+
+
 def render(trials):
     wins = sum(primary(t["runs"])[2] for t in trials.values())
     out = [
@@ -289,6 +324,8 @@ def render(trials):
         )
     out += [
         "",
+        *contrasts(trials),
+        "",
         "## All outcomes in run order",
         "",
         "| Seed | Arm | Pass s | First joint step | Ready s | Final BPB | Accuracy | Peak MiB |",
@@ -306,7 +343,7 @@ def render(trials):
         "",
         f"Service cost USD {cost:.6f} before promotions. The four paired seeds share source data. Checks and bytes are not additional independent replicates. No held-out quality, statistical equivalence or scale claim.",
         "",
-        "[Prespecified design](../../prefix_protocol.md) · [Training](../../prefix_train.py) · [Clock intervals](prefix.csv) · [Repeatability](attention.md)",
+        "[Separate two-point sensitivity analysis](tolerance.md) · [Prespecified design](../../prefix_protocol.md) · [Training](../../prefix_train.py) · [Clock intervals](prefix.csv) · [Repeatability](attention.md)",
     ]
     return "\n".join(out)
 

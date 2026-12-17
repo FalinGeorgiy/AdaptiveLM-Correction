@@ -67,3 +67,100 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual((duration, gap, winners), (2.5, 0.6, {"8": 1.5, "6": 1.0}))
         runs[p.GROW]["curve"][-1]["step"] = 2304
         self.assertEqual(clock_gap(*args, post=True), (0.0, None, {}))
+
+
+class ToleranceTests(unittest.TestCase):
+    def runs(self):
+        return {
+            k: dict(
+                hit=None,
+                total=10 * int(k) if k != p.GROW else 110,
+                curve=[
+                    dict(
+                        bpb=1.6, accuracy=0.66, depth=p.depth(k, p.STEPS), elapsed=15.0
+                    )
+                ],
+            )
+            for k in p.ARMS
+        }
+
+    def test_reference_is_fixed_and_pp_are_absolute(self):
+        from prefix_tolerance import best_endpoint, eligible, fastest_fixed
+
+        r = self.runs()
+        r["10"]["curve"][0]["accuracy"] = 0.70
+        r[p.GROW]["curve"][0]["accuracy"] = 0.72
+        r["6"]["curve"][0].update(accuracy=0.68, bpb=1.71)
+        r["4"]["curve"][0]["accuracy"] = 0.67999
+        self.assertEqual(best_endpoint(r), "10")
+        self.assertEqual(fastest_fixed(r), "6")
+        self.assertTrue(eligible(r, "6"))
+        self.assertFalse(eligible(r, "4"))
+
+    def test_observed_is_not_assumed_saved(self):
+        from prefix_tolerance import observed_time, verified
+
+        r = self.runs()
+        r[p.GROW]["curve"][:0] = [
+            dict(depth=8, bpb=1.6, accuracy=0.70, elapsed=7.0),
+            dict(depth=12, bpb=1.65, accuracy=0.67, elapsed=10.0),
+        ]
+        self.assertEqual(observed_time(r, p.GROW), 10.0)
+        self.assertIsNone(verified(r, p.GROW))
+        r[p.GROW]["curve"][-1].update(accuracy=0.68)
+        self.assertEqual(verified(r, p.GROW), 110.0)
+        r[p.GROW]["hit"] = dict(time=14.0)
+        self.assertEqual(verified(r, p.GROW), 14.0)
+
+
+class ArchiveTests(unittest.TestCase):
+    def test_strict_verification_rejects_missing_or_spurious_hit(self):
+        import json
+        from pathlib import Path
+
+        from prefix_report import parse_arm
+
+        source = (
+            Path(__file__).parent / "contexts" / "prefix" / f"prefix-{p.SEEDS[0]}.log"
+        )
+        rows = [
+            json.loads(line[2:])
+            for line in source.read_text().splitlines()
+            if line.startswith("P ")
+        ]
+        arm = [r for r in rows if r[1] == "12"]
+        hit = next(r for r in arm if r[0] == "point" and r[-1])
+        self.assertTrue(parse_arm(iter(arm), "12")["hit"])
+        hit[-1] = None
+        with self.assertRaises(ValueError):
+            parse_arm(iter(arm), "12")
+        arm = [r for r in rows if r[1] == "4"]
+        arm[1][-1] = [arm[1][6], "1" * 64]
+        with self.assertRaises(ValueError):
+            parse_arm(iter(arm), "4")
+
+    def test_checked_clock_intervals(self):
+        from pathlib import Path
+
+        from prefix_report import intervals, read_seed
+
+        seed = p.SEEDS[0]
+        runs = read_seed(Path(__file__).parent / "contexts" / "prefix", seed)["runs"]
+        span = list(intervals(runs))
+        self.assertTrue(span)
+        self.assertEqual(
+            span[-1][1], min(a["curve"][-1]["elapsed"] for a in runs.values())
+        )
+        for start, end, who, fixed, grow in span:
+            self.assertLess(start, end)
+            self.assertLessEqual(max(fixed["elapsed"], grow["elapsed"]), start)
+            self.assertIn(who, p.FIXED)
+            best = min(
+                next(
+                    x["bpb"]
+                    for x in reversed(runs[k]["curve"])
+                    if x["elapsed"] <= start
+                )
+                for k in p.FIXED
+            )
+            self.assertEqual(best, fixed["bpb"])
