@@ -20,9 +20,9 @@ def digest(value):
     return isinstance(value, str) and re.fullmatch("[a-f0-9]{64}", value)
 
 
-def audit(text, order=p.ARMS):
+def audit(text, order=p.ARMS, *, seed=p.SEED):
     require(
-        order in (p.ARMS, p.MIDDLE, p.GROWTH, p.LOCAL, p.BACKENDS),
+        order in (p.ARMS, p.MIDDLE, p.GROWTH, p.LOCAL, p.BACKENDS, p.BACKENDS[::-1]),
         "Unexpected schedule",
     )
     lines = text.strip().splitlines()
@@ -40,7 +40,7 @@ def audit(text, order=p.ARMS):
     cfg, data = rows[:2]
     require(
         [cfg[k] for k in ("seed", "steps", "batch", "width", "depth")]
-        == [p.SEED, p.STEPS, p.BATCH, p.WIDTH, p.DEPTH],
+        == [seed, p.STEPS, p.BATCH, p.WIDTH, p.DEPTH],
         "Different design",
     )
     require(data["hashes"] == HASHES and 0 < data["setup"] < math.inf, "Different data")
