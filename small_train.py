@@ -40,15 +40,32 @@ def model():
     return net
 
 
-def optimizer(net):
+def optimizer(net, arm=None):
+    if arm in p.LOCAL:
+        groups = {}
+        for name, param in net.named_parameters():
+            start = (
+                p.STEPS - p.count(arm, int(name.split(".")[1]))
+                if name.startswith("blocks.")
+                else 0
+            )
+            groups.setdefault(start, []).append(param)
+        params = [dict(params=items, start=k) for k, items in groups.items()]
+    else:
+        params = net.parameters()
     return torch.optim.AdamW(
-        net.parameters(), lr=p.PEAK, betas=(0.9, 0.95), weight_decay=0.01, fused=True
+        params, lr=p.PEAK, betas=(0.9, 0.95), weight_decay=0.01, fused=True
     )
 
 
 def update(net, opt, rows, depth, step):
+    for group in opt.param_groups:
+        group["lr"] = p.local_rate(step, group.get("start", 0))
+    return batch_step(net, opt, rows, depth)
+
+
+def batch_step(net, opt, rows, depth):
     opt.zero_grad(set_to_none=True)
-    opt.param_groups[0]["lr"] = p.rate(step)
     with torch.autocast("cuda", dtype=torch.bfloat16):
         logits = net(rows[:, :-1], depth)
         loss = F.cross_entropy(logits.flatten(0, 1), rows[:, 1:].reshape(-1))
@@ -92,7 +109,12 @@ def fit(arm, batches, signal, out):
     net = model()
     initial = fingerprint(net)
     net.cuda()
-    opt = optimizer(net)
+    opt = optimizer(net, arm)
+    backend = None
+    if arm in p.BACKENDS:
+        from small_replay import FullSteps
+
+        backend = FullSteps(net, opt, arm == "graph")
     probe = batches[0, :2, :-1]
     with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
         if not torch.equal(net(probe, p.SHORT), net(probe)):
@@ -112,7 +134,7 @@ def fit(arm, batches, signal, out):
                 if not torch.equal(net(probe, depth), net(probe, target)):
                     raise ValueError("Non-neutral transfer")
             depth = target
-        total += update(net, opt, batch, depth, i)
+        total += backend(batch, i) if backend else update(net, opt, batch, depth, i)
         if i % p.CHECK:
             continue
         train = total.item() / p.CHECK
@@ -163,6 +185,8 @@ def main():
     group = parser.add_mutually_exclusive_group()
     group.add_argument("--middle", action="store_true")
     group.add_argument("--growth", action="store_true")
+    group.add_argument("--local-rates", action="store_true")
+    group.add_argument("--graphs", action="store_true")
     args = parser.parse_args()
     if not torch.cuda.is_available() or not torch.cuda.is_bf16_supported():
         raise RuntimeError("CUDA and BF16 required")
@@ -194,8 +218,20 @@ def main():
         score(dummy, signal, depth)
     del dummy, opt
     emit("data", hashes=EXPECTED, setup=sync() - start)
-    arms = p.GROWTH if args.growth else p.MIDDLE if args.middle else p.ARMS
-    hashes = [fit(arm, batches, signal, args.out) for arm in arms]
+    arms = (
+        p.LOCAL
+        if args.local_rates
+        else p.GROWTH
+        if args.growth
+        else p.MIDDLE
+        if args.middle
+        else p.ARMS
+    )
+    if args.graphs:
+        with torch.cuda.stream(torch.cuda.Stream()):
+            hashes = [fit(arm, batches, signal, args.out) for arm in p.BACKENDS]
+    else:
+        hashes = [fit(arm, batches, signal, args.out) for arm in arms]
     if len(set(hashes)) != 1:
         raise ValueError("Mismatched initializations")
     print("SMALL_OK", flush=True)

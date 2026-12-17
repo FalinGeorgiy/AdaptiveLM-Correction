@@ -125,7 +125,8 @@ def compare(controls, growth):
         ]
     )
     mass = sum(map(p.rate, range(1, p.STEPS + 1)))
-    for arm, plan in p.SCHEDULES.items():
+    for arm in p.GROWTH:
+        plan = p.SCHEDULES[arm]
         for (_, prev), (i, depth) in zip(plan, plan[1:]):
             fraction = sum(map(p.rate, range(i + 1, p.STEPS + 1))) / mass
             out.append(

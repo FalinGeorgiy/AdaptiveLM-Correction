@@ -430,3 +430,27 @@ class SmallBranchesTests(unittest.TestCase):
                 self.assertRaises(ValueError, branch.fork, offline=False)
             self.assertEqual(branch.cursor, 2)
             self.assertEqual(fingerprint(branch.net), origin)
+
+
+@unittest.skipIf(torch is None, "Install PyTorch for parameter-group checks")
+class SmallRateGroupTests(unittest.TestCase):
+    def test_age_groups_cover_all_parameters_once(self):
+        import small_plan as p
+        from small_train import model, optimizer
+
+        with patch.object(p, "WIDTH", 16):
+            net = model()
+            for arm in (*p.ARMS, *p.LOCAL, *p.BACKENDS):
+                opt = optimizer(net, arm)
+                assigned = [
+                    (id(v), g.get("start", 0))
+                    for g in opt.param_groups
+                    for v in g["params"]
+                ]
+                self.assertEqual(len(assigned), len(list(net.parameters())))
+                mapping = dict(assigned)
+                for name, param in net.named_parameters():
+                    start = 0
+                    if arm in p.LOCAL and name.startswith("blocks."):
+                        start = p.STEPS - p.count(arm, int(name.split(".")[1]))
+                    self.assertEqual(mapping[id(param)], start)

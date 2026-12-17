@@ -21,7 +21,10 @@ def digest(value):
 
 
 def audit(text, order=p.ARMS):
-    require(order in (p.ARMS, p.MIDDLE, p.GROWTH), "Unexpected schedule")
+    require(
+        order in (p.ARMS, p.MIDDLE, p.GROWTH, p.LOCAL, p.BACKENDS),
+        "Unexpected schedule",
+    )
     lines = text.strip().splitlines()
     require(
         lines and lines[-1] == "SMALL_OK" and lines.count("SMALL_OK") == 1,

@@ -281,3 +281,55 @@ class TargetChecks(unittest.TestCase):
         doc = compare(fixed, {"staged": candidate})
         self.assertIn("1.000×", doc)
         self.assertIn("Staged missed endpoint parity", doc)
+
+
+class LocalRateTests(unittest.TestCase):
+    def test_existing_schedule_unchanged(self):
+        for i in range(1, p.STEPS + 1):
+            self.assertEqual(p.rate(i), p.local_rate(i, 0))
+            self.assertEqual(p.active("renew", i), p.active("staged", i))
+
+    def test_only_new_groups_warm_up(self):
+        for name in p.LOCAL:
+            for start, depth in p.SCHEDULES[name][1:]:
+                self.assertEqual(p.count(name, depth - 1), p.STEPS - start)
+                self.assertEqual(p.local_rate(start, start), 0)
+                self.assertEqual(p.local_rate(start + 1, start), p.PEAK / p.WARM)
+                self.assertEqual(p.local_rate(start + p.WARM, start), p.PEAK)
+                self.assertAlmostEqual(p.local_rate(p.STEPS, start), p.PEAK * 0.1)
+        self.assertEqual(p.active("early", 512), 4)
+        self.assertEqual(p.active("early", 513), 12)
+
+
+class BackendChecks(unittest.TestCase):
+    def test_graph_requires_full_depth_at_every_point(self):
+        rows = fixture()
+        for row in rows:
+            if "arm" not in row:
+                continue
+            row["arm"] = {"four": "graph", "full": "eager"}[row["arm"]]
+            if row["kind"] == "point":
+                row["depth"] = p.DEPTH
+        audit(encode(rows), p.BACKENDS)
+        rows[3]["depth"] = 4
+        with self.assertRaises(ValueError):
+            audit(encode(rows), p.BACKENDS)
+
+    def test_equal_metrics_do_not_establish_equal_weights(self):
+        from copy import deepcopy
+        from pathlib import Path
+
+        from small_compare import evidence, ratio
+        from small_frontier import load
+
+        controls = load(Path(__file__).parent / "contexts" / "small")
+        full = controls[12]
+        other = deepcopy(full)
+        other["end"]["final"] = "d" * 64
+        other["hit"]["checkpoint"] = "c" * 64
+        stats = evidence(full, other)
+        self.assertFalse(stats["final"])
+        self.assertFalse(stats["target"])
+        self.assertEqual(stats["bpb"], 24)
+        self.assertEqual(ratio(full, controls[4]), "—")
+        self.assertEqual(ratio(controls[4], full), "—")

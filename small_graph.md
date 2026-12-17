@@ -1,0 +1,9 @@
+# Does replaying an identical full-depth update reduce training time?
+
+This is a systems comparison. Both arms update all twelve layers from step one on the same GPU in one allocation. No controller, layer skipping or new objective. Keep the 6,144 updates, step stream, model, clipping, base schedule, validation cadence, joint target and endpoint comparisons of the [development screen](small_protocol.md).
+
+- Graph first, eager second. Both use a CUDA side stream, the same tensor learning rate, fused AdamW with capturable state, and BF16 autocast. Both run the first eight steps eagerly. The graph arm captures forward, loss, backward, clipping and optimizer step for a fixed-size input. Refresh the device learning rate and input for every update. Include graph capture, copies and replay in the timer. No untimed per-arm precompilation or state reuse.
+- Compare initial, final and first joint-target checkpoint SHA-256 fingerprints, every logged training loss, BPB and accuracy, optimizer counters and memory. Require matching weights and metric grids for an exact-equivalence claim. Check the original scalar-rate full run separately. Different backend precision can affect exact agreement.
+- Report paired per-pass and first verified target speed ratios and absolute times, including startup, checks and I/O within each arm. Do not mix provider startup into those times or assume the same ratio applies to a different architecture, hardware, context length, or training stack. One order and one seed are exploratory. Use the same backend across methods when testing the effect of depth.
+
+Run with `python -Bu small_train.py --graphs --data data/small --download --out reproduction/small-06`. See [PyTorch CUDA graph semantics](https://docs.pytorch.org/docs/2.6/notes/cuda.html#cuda-graphs) and [the Adam implementation used by PyTorch 2.6](https://github.com/pytorch/pytorch/blob/v2.6.0/torch/optim/adam.py).
