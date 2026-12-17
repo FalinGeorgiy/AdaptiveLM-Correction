@@ -1,0 +1,69 @@
+{
+  "seed": 425863,
+  "size": "114M",
+  "shape": [
+    768,
+    16
+  ],
+  "order": [
+    "auto",
+    "four",
+    "full"
+  ],
+  "hardware": "Tesla T4",
+  "torch": "2.14.1+cu130",
+  "numpy": "2.4.6",
+  "python": "3.13.18",
+  "cuda": "13.0",
+  "threads": 1,
+  "sources": {
+    "auto_train.py": "6a7e65331cbba985d3a4d57c414cddbc6504c6ae27181adc91b4455bc49eda15",
+    "auto_plan.py": "be7c943aaeedd43e1c7db6b969ae17ddd8f9cf5828a8aa0ae0a22088b103ae7f",
+    "auto_data.py": "ce15c98c42ea84994d8fb83428a8f0b3c65f18e600163c7d2c5b00878711315f",
+    "auto_protocol.md": "782987c198452ae684f35e27c3c23c2feb97b66dc94daff050dbca5de0021947",
+    "stream_model.py": "a831432a51af03b4fc5bc03e48995f5d9a931e1c210689ec1f8ee972318583b0",
+    "stream_data.py": "7f26838cead17a2851c522b2ea537e0d90ab3790ba549e4610932738b9837531",
+    "stream_bench.py": "2d35c6c32a8e58b5f75b76e51031eba916f583f828e58d37196db41d105cc242",
+    "stream_plan.py": "d30edcb263709a51863aa4fa7d2aff598d278691f90b4a1a54c663e375853e8f"
+  },
+  "files": {
+    "git/git/train": {
+      "count": 401,
+      "names_sha256": "a1c6095f661149d840cf45be09201a2bf11309f20f7a9a785c62463d967a47f7"
+    },
+    "git/git/signal": {
+      "count": 33,
+      "names_sha256": "1e40d49b575310080176060eda48911810e505723a9c63f794a7450a0a24a1f1"
+    },
+    "git/git/watch": {
+      "count": 46,
+      "names_sha256": "4cffe1c7cb8eda898847a0d73b76cfcf0ede2b361485b332d31fdef07db0a149"
+    },
+    "git/git/test": {
+      "count": 47,
+      "names_sha256": "e0987fbf04dd93f06bcef7c1e57d07e5d079155177a76e3053171a05dd8f68b6"
+    },
+    "facebook/rocksdb/train": {
+      "count": 451,
+      "names_sha256": "d2aadd1e049f5c955f82f363398f877fb43dfcecfcb7cde9c1359cfb467dd5a6"
+    },
+    "facebook/rocksdb/signal": {
+      "count": 41,
+      "names_sha256": "276d33e627a589ec755b9f730b225532c526a448fa84e9f3928cd59d75ccb513"
+    },
+    "facebook/rocksdb/watch": {
+      "count": 50,
+      "names_sha256": "1f3f47ad9c851e41d3f9875c34a75f53c7d7d2c4ccc2db01d208fc8735a0006a"
+    },
+    "facebook/rocksdb/test": {
+      "count": 64,
+      "names_sha256": "abfb9dd64c8b73b55a48ffc415d8a609b36eabf253b2725c4869041528bd0c60"
+    }
+  },
+  "hashes": {
+    "train": "14ace1bfcc415524607ce2c2c516ac3ff869a6d2d6f81622f9d15f7983548ea0",
+    "signal": "d48a2fa3adb08c70648f177c2360cf8c357139c95757f708e8c03a84fee94017",
+    "watch": "9d3a5b7a2cc2c7f9a10b12e225961a72d22b75804279a232b5235c0d4a5b9a7a",
+    "test": "01365d99fbea0942bf3b8994c8596c300ecd8de9d4683b4a02f8889a958f8b0d"
+  }
+}

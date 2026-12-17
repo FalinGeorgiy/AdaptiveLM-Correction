@@ -5,9 +5,25 @@
 
 AdaptiveLM-Correction tests when a Transformer needs all its layers. We train from scratch on C and C++ source files and measure how well the model predicts the next byte.
 
-**In one 4,096-step run at 114M parameters, starting with four blocks saved 48% of GPU time and improved test accuracy by 1.99 percentage points compared with training all 16 blocks from the start.** Keeping just four blocks active for the whole run was faster still and scored slightly better. The open question is when the extra layers start to earn their cost.
+**The 8,192-step automatic schedule at 114M saved 35.15% through checkpoint verification but missed the quality requirement.** Four active blocks finished fastest. Neither deeper schedule showed a sustained advantage over four under the registered rule. See [measurements and raw logs](contexts/online114/README.md).
 
 [Colab setup](BENCHMARKS.md#private-colab-setup) · [Train on your files](BENCHMARKS.md#train-on-local-files) · [Reproduce the studies](BENCHMARKS.md) · [Research audit](audit/README.md)
+
+## Automatic activation over 8,192 steps
+
+On one Tesla T4, each schedule saw 8,388,608 next-byte targets from Git and RocksDB. The controller used separate files to decide when to enable more blocks. The watch set measured progress independently. Test scoring began after all three runs finished.
+
+| 114M resident parameters | Seconds through reload | Test bits per byte ↓ | Test accuracy ↑ |
+|---|---:|---:|---:|
+| 16 blocks from the first update | 779.97 | **1.328937** | 73.570% |
+| Auto, 4 → 16 after step 4,096 | 505.83 | 1.334987 | 73.484% |
+| 4 active throughout | **254.13** | 1.332317 | **73.582%** |
+
+The 16-block run briefly led four in watch loss. It never maintained the required lead of 0.005 bits per byte with no lower accuracy for three checks. Auto missed that criterion as well. At all 16 checks after the switch it had higher watch loss than four. Repeated checks share one seed and training stream. The loss of 0.086 test accuracy percentage points vs full depth fails the strict rule. Its size relative to run-to-run variation is unknown.
+
+![Independent watch loss by time and update, and the difference from four blocks](contexts/online114/comparison.svg)
+
+[8,192-step report](contexts/online114/README.md) · [Study design](auto_protocol.md) · [Grid CSV](contexts/online114/curve.csv) · [Notebook](online.ipynb)
 
 ## 4,096 steps on one Tesla T4
 
@@ -47,7 +63,7 @@ The geometric mean speedup was **1.97×** (paired 95% t interval 1.90–2.04×).
 
 In a [validation-only follow-up](contexts/fork/README.md), three continuations shared the exact weights, AdamW state and remaining batches at step 3,072. Warming up the new blocks over 128 updates prevented the initial loss increase. At step 4,096, validation loss was 1.67911 bits per byte with immediate activation, 1.67268 with warm-up and **1.66734** with four blocks throughout.
 
-**Next test at 114M and 303M.** The [8,192-step protocol](auto_protocol.md) compares full depth, four blocks and automatic activation on 8,388,608 targets from Git and RocksDB. The automatic schedule adds blocks only when progress slows on a separate validation split. If the switch never fires, the run counts as a four-block result. The protocol reserves independent files to check whether the extra depth helps.
+The [8,192-step protocol](auto_protocol.md) separates slowing progress from evidence of a benefit. The first can trigger activation. Only a separate comparison against continued four-block training tests the second. If the switch never fires, the run counts as a four-block result.
 
 [8,192-step notebook](online.ipynb) · [Local instructions](BENCHMARKS.md#automatic-activation-at-114m-and-303m)
 
