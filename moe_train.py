@@ -40,6 +40,53 @@ def layout(ids):
     return counts, positions, group
 
 
+class Pack(torch.autograd.Function):
+    """The layout is injective, so the adjoint is a gather, with no reduction."""
+
+    @staticmethod
+    def forward(ctx, x, positions, rows):
+        ctx.save_for_backward(positions)
+        return x.new_zeros(rows, x.shape[1]).index_copy_(0, positions, x)
+
+    @staticmethod
+    def backward(ctx, grad):
+        (positions,) = ctx.saved_tensors
+        return grad.index_select(0, positions), None, None
+
+
+class Unpack(torch.autograd.Function):
+    @staticmethod
+    def forward(ctx, x, positions):
+        ctx.save_for_backward(positions)
+        ctx.rows = x.shape[0]
+        return x.index_select(0, positions)
+
+    @staticmethod
+    def backward(ctx, grad):
+        (positions,) = ctx.saved_tensors
+        return grad.new_zeros(ctx.rows, grad.shape[1]).index_copy_(
+            0, positions, grad
+        ), None
+
+
+class TileWeights(torch.autograd.Function):
+    """Reduce duplicate tile gradients to four experts in a fixed-size matmul."""
+
+    @staticmethod
+    def forward(ctx, weights, group):
+        ctx.save_for_backward(group)
+        ctx.shape = weights.shape
+        return weights.index_select(0, group)
+
+    @staticmethod
+    def backward(ctx, grad):
+        (group,) = ctx.saved_tensors
+        mask = torch.arange(ctx.shape[0], device=group.device)[:, None] == group
+        with torch.autocast(device_type=grad.device.type, enabled=False):
+            summed = mask.to(grad.dtype) @ grad.flatten(1)
+        return summed.reshape(ctx.shape), None
+
+
 class Mixture(nn.Module):
     def __init__(self, block):
         super().__init__()
@@ -62,18 +109,16 @@ class Mixture(nn.Module):
     def forward(self, x):
         flat = x.reshape(-1, x.shape[-1])
         prob = self.router(flat).float().softmax(-1)
-        ids = prob.argmax(-1)
+        confidence, ids = prob.max(-1)
         counts, positions, group = layout(ids)
         if torch.is_grad_enabled():
             self.load.add_(counts)
         w = flat.shape[1]
-        packed = flat.new_zeros((group.numel() * TILE, w)).index_copy_(
-            0, positions, flat
-        )
-        mid = torch.bmm(packed.reshape(-1, TILE, w), self.up.index_select(0, group))
-        out = torch.bmm(F.gelu(mid), self.down.index_select(0, group))
-        routed = out.reshape(-1, w).index_select(0, positions)
-        confidence = prob.gather(1, ids[:, None]).to(routed.dtype)
+        packed = Pack.apply(flat, positions, group.numel() * TILE)
+        mid = torch.bmm(packed.reshape(-1, TILE, w), TileWeights.apply(self.up, group))
+        out = torch.bmm(F.gelu(mid), TileWeights.apply(self.down, group))
+        routed = Unpack.apply(out.reshape(-1, w), positions)
+        confidence = confidence[:, None].to(routed.dtype)
         shared = self.shared_down(F.gelu(self.shared_up(flat)))
         return (shared + confidence * routed).view_as(x)
 
