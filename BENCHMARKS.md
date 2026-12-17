@@ -31,6 +31,19 @@ For the larger trial change the size to `303M` and use a new directory. Pass `--
 
 The switch reads one scalar per evaluation from the signal files. Its rule is independent of test and watch metrics. Activation and a measured advantage over four are distinct events. If no trigger occurs, the run remains a four-block result even though the checkpoint contains the entire model. The acceptance criteria are in [the protocol](auto_protocol.md).
 
+## Resume a quality run after a disconnect
+
+For an interrupted session use [recovery.ipynb](recovery.ipynb) with the private source bundle, or run the command below twice with the same output path to pause and continue. Start a **fresh** study. The script cannot reconstruct a lost runtime from a console excerpt.
+
+```sh
+python recovery_train.py --size 303M --data data --download --out /persistent/quality303 --pause
+python recovery_train.py --size 303M --data data --download --out /persistent/quality303
+```
+
+Use a dedicated persistent directory with one writer. Every 2,048 updates by default, a temporary checkpoint replaces the last complete one after writing. A model file with all AdamW tensors occupies about 3.64 GB at 303M. Allow 12 GB or more for replacement space and completed models. The notebook leaves storage permissions to the operator. A temporary runtime directory alone cannot survive loss of the machine.
+
+A restart needs the same source files, corpus, batch order, hardware name, PyTorch and CUDA versions. It reloads AdamW, weights and the gradient scaler, verifies counters, hashes and both validation scores, then resumes at the next batch. Only completed arms are skipped. The three final tests are recorded in `quality.json`. This runner assumes no dropout or random training augmentation. It does not promise deterministic CUDA kernels. It deliberately omits speed estimates because checkpoint overhead, restarts and changing system load confound timing. Use the original uninterrupted notebook for timed comparisons.
+
 ## Long runs with identical initialization
 
 [Depth-growth notebook](depth.ipynb). The notebook uses the recorded revisions directly. The runs require a CUDA GPU and enough memory for a full 113.85M update. The notebook uses the installed PyTorch runtime. The measured T4 used PyTorch 2.14.1+cu130. Use a separate environment for these experiments. The earlier MLX experiments remain available in [the original notebook](colab.ipynb).

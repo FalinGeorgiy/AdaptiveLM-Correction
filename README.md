@@ -25,6 +25,10 @@ The 16-block run briefly led four in watch loss. It never maintained the require
 
 [8,192-step report](contexts/online114/README.md) · [Study design](auto_protocol.md) · [Grid CSV](contexts/online114/curve.csv) · [Notebook](online.ipynb)
 
+**The [303M trial](contexts/online303/README.md) was interrupted.** Colab exhausted its free GPU quota during the first arm. The last visible record is update 3,328. There is no valid 303M test result or acceleration estimate. Use the [restartable quality runner](BENCHMARKS.md#resume-a-quality-run-after-a-disconnect) for future jobs with a persistent checkpoint directory.
+
+A [separate compact model screen](contexts/capacity-pilot/README.md) completed one of four planned seed pairs before stopping. Eight physical blocks led four at equal updates from step 2,560 on that pair. Four reached the fixed validation target in less time. The final test remained sealed.
+
 ## 4,096 steps on one Tesla T4
 
 One pass over curl and Abseil covered 4,194,304 prediction targets. All three schedules started with the same 113,849,856 weights, batch order and AdamW settings. The last 12 blocks initially passed their input through unchanged. Delayed depth skipped those blocks for 3,072 steps, then trained all 16 for 1,024 steps without resetting the optimizer.

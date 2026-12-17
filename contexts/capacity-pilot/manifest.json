@@ -1,0 +1,55 @@
+{
+  "hardware": "Apple M1",
+  "mlx": "0.32.5",
+  "numpy": "2.5.5",
+  "sources": {
+    "capacity_plan.py": "5b6647e9999542507257aefc2c45d801ce68bd5a737637fdbede2bc75f2e43dd",
+    "capacity_data.py": "34fc96f5134b2742759db8e28c75871faf5bb4a116a57e199cd41f5ae807f6bb",
+    "capacity_train.py": "bbd337b10806e0a34269697ddbdea3f8077702560bf84e1ee929c881bc34950a",
+    "capacity_protocol.md": "da378d05a600255ec6ec65d0d6c150825ec5afe641efecc286d580a010fbbb48",
+    "stream_data.py": "7f26838cead17a2851c522b2ea537e0d90ab3790ba549e4610932738b9837531",
+    "model.py": "7ad4b6ba0f6097efd246e3bdecee5aeaff81645f183cf7bd6a043cb2910f45bf",
+    "train.py": "97f1398d908a8de7dcb4874976e2748aa0f3f7c05617eb6c7a7858c10bb7d004",
+    "correction.py": "da0151c6370c5aa27820f556113b6d06c1f421ac4f64e92b6c735321d2f412d6"
+  },
+  "files": {
+    "python/cpython/tune": {
+      "count": 33,
+      "names_sha256": "14f5f5d8a8bfc79ff175656903838705a4293eb73da30c21d5431ac2a047db1c"
+    },
+    "python/cpython/watch": {
+      "count": 25,
+      "names_sha256": "2a3363f6150d912e6fe2fc18e0e2309c77896072066e82380fc5cc9d112287db"
+    },
+    "python/cpython/test": {
+      "count": 40,
+      "names_sha256": "f470030e014be3a2acd9cc3f26d11585a6a41c0096dff782905b0380ba723bfa"
+    },
+    "python/cpython/train": {
+      "count": 239,
+      "names_sha256": "e11f2f49e8595aceb219149a487b6c6d20f9f16aa60ba5900987178a2ec5d39d"
+    },
+    "apache/arrow/tune": {
+      "count": 69,
+      "names_sha256": "a8659abec8651d9cb53db5d97ffb1a0be2547ed2360c9f1242d8379301310453"
+    },
+    "apache/arrow/watch": {
+      "count": 57,
+      "names_sha256": "69d4168b7ddba21f79515256f37468552b5e01b8699cf9c898903ae322f8d1d3"
+    },
+    "apache/arrow/test": {
+      "count": 69,
+      "names_sha256": "6a1107fa734079fb08fc1b393e714ae3c2d398afa8e3831c8a395bda824bd8da"
+    },
+    "apache/arrow/train": {
+      "count": 587,
+      "names_sha256": "45ebd36c46706580ce21c7583d88dc5bf455fa40e3b30eccfe31e75808d8199e"
+    }
+  },
+  "hashes": {
+    "tune": "134dfa113cd6357f7d3494ffb402870f3b9be1ebef2a145a31777da5ada2512d",
+    "watch": "6985f30a97d9c3871919806f58b6cf1f342997aae87a8d4c44934c68b1b2bbc9",
+    "test": "8f2f35aa8347d3baf895193aac37458cebb8edf0f2c91613ed658a225920c851",
+    "train": "39e8485f87d83e01b954623dcae04018d1cf0110b5d9db520a0033cc35670822"
+  }
+}

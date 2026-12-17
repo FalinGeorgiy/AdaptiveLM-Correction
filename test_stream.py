@@ -247,3 +247,114 @@ class AutoTests(unittest.TestCase):
         with patch.object(p, "STEPS", 4):
             verify_counts(m, opt, 2)
             self.assertRaises(ValueError, verify_counts, m, opt, 1)
+
+
+@unittest.skipIf(torch is None, "Install PyTorch for state recovery checks")
+class RecoveryTests(unittest.TestCase):
+    def test_interrupted_triplet_matches_continuous_training(self):
+        import contextlib
+        import io
+        import json
+        import tempfile
+        from pathlib import Path
+        from types import SimpleNamespace
+
+        import auto_plan as p
+        import recovery_train as runner
+        from stream_bench import fingerprint
+
+        rng = np.random.default_rng(42)
+        arrays = {
+            k: rng.integers(256, size=(n, 129), dtype=np.uint8)
+            for k, n in [("train", 64), ("watch", 2), ("signal", 2), ("test", 2)]
+        }
+
+        def score(m, v):
+            with torch.no_grad():
+                logits = m(v[:, :-1])
+                labels = v[:, 1:]
+                nll = torch.nn.functional.cross_entropy(
+                    logits.flatten(0, 1), labels.reshape(-1)
+                )
+                return dict(
+                    bpb=float(nll.item() / np.log(2)),
+                    accuracy=(logits.argmax(-1) == labels).float().mean().item(),
+                    tokens=labels.numel(),
+                )
+
+        cpu_scaler = torch.amp.GradScaler
+        with tempfile.TemporaryDirectory() as td, contextlib.ExitStack() as stack:
+            stack.enter_context(contextlib.redirect_stdout(io.StringIO()))
+            for k, v in dict(
+                STEPS=8,
+                CHECK=2,
+                HISTORY=2,
+                MIN_STEP=2,
+                THRESHOLD=20.0,
+                SHAPES={"114M": (16, 6)},
+            ).items():
+                stack.enter_context(patch.object(p, k, v))
+            api = SimpleNamespace(
+                cuda=SimpleNamespace(
+                    is_available=lambda: True,
+                    get_device_name=lambda: "test",
+                    empty_cache=lambda: None,
+                ),
+                amp=SimpleNamespace(
+                    GradScaler=lambda device, **kw: cpu_scaler("cpu", **kw)
+                ),
+                __version__=torch.__version__,
+                version=torch.version,
+                manual_seed=torch.manual_seed,
+                load=torch.load,
+                save=torch.save,
+            )
+            stack.enter_context(patch.object(runner, "torch", api))
+            stack.enter_context(patch.object(torch.nn.Module, "cuda", lambda m: m))
+            stack.enter_context(
+                patch.object(
+                    torch, "autocast", lambda *a, **kw: contextlib.nullcontext()
+                )
+            )
+            stack.enter_context(
+                patch.object(
+                    runner,
+                    "device_rows",
+                    lambda rows: torch.tensor(rows, dtype=torch.long),
+                )
+            )
+            stack.enter_context(patch.object(runner, "score", score))
+            stack.enter_context(
+                patch.object(runner, "inputs", return_value=(arrays, {}))
+            )
+
+            def execute(root, pause, seed=555):
+                runner.run(None, False, root, "114M", seed, 4, pause)
+
+            root = Path(td) / "resume"
+            execute(root, True)
+            self.assertTrue((root / "auto/progress.pt").exists())
+            self.assertRaises(ValueError, execute, root, False, 556)
+            self.assertFalse((root / "quality.json").exists())
+            execute(root, False)
+            control = Path(td) / "reference"
+            execute(control, False)
+            self.assertEqual(
+                (root / "quality.json").read_bytes(),
+                (control / "quality.json").read_bytes(),
+            )
+            self.assertEqual(
+                json.loads((root / "quality.json").read_bytes())["results"]["auto"][
+                    "switch"
+                ],
+                4,
+            )
+            self.assertFalse(list(root.glob("*/progress.pt")))
+            for arm in p.ORDER:
+                self.assertEqual(
+                    (root / arm / "completed.json").read_bytes(),
+                    (control / arm / "completed.json").read_bytes(),
+                )
+                log = json.loads((root / arm / "completed.json").read_bytes())
+                m = runner.restore(root / arm / "weights.pt", (16, 6), log["final"])
+                self.assertEqual(fingerprint(m), log["final"])
