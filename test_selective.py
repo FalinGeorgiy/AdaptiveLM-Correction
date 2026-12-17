@@ -62,3 +62,63 @@ class EncodingTests(unittest.TestCase):
         from code_lexicon import dictionary
 
         self.assertEqual(dictionary([b"!zz aa"], 258), {b"aa": 256, b"zz": 257})
+
+
+class SelectiveDecisionTests(unittest.TestCase):
+    def test_strongest_eligible_and_exact_two_points(self):
+        from selective_report import best, eligible, win
+
+        runs = {k: dict(total=40.0, accuracy=0.70) for k in p.ARMS}
+        runs["4"].update(total=20.0, accuracy=0.67999)
+        runs["5"].update(total=25.0, accuracy=0.68)
+        runs["every8"].update(total=27.0, accuracy=0.681)
+        self.assertTrue(eligible(runs, "every8"))
+        self.assertFalse(eligible(runs, "4"))
+        self.assertEqual(best(runs), "5")
+        self.assertFalse(win(runs, "every8"))
+        runs["every8"]["total"] = 25.0
+        self.assertFalse(win(runs, "every8"))
+        runs["every8"]["total"] = 24.0
+        self.assertTrue(win(runs, "every8"))
+        runs["every8"]["accuracy"] = 0.67999
+        self.assertFalse(win(runs, "every8"))
+
+    def test_layer_and_capture_checks(self):
+        from selective_report import read_arm
+
+        rows = [
+            ["start", "every8", "a" * 64, 1.0],
+            ["point", "every8", 128, 12, 2.0, 0.60, 1.8, 3.0],
+            [
+                "end",
+                "every8",
+                "b" * 64,
+                4.0,
+                5.0,
+                1024,
+                p.counts("every8", 128),
+                [[4, False, 112, 1], [12, False, 16, 1]],
+            ],
+        ]
+        self.assertEqual(read_arm(iter(rows), "every8", 128, 128)["total"], 5.0)
+        rows[-1][-1][1][-1] = 0
+        with self.assertRaises(ValueError):
+            read_arm(iter(rows), "every8", 128, 128)
+        rows[-1][-1][1][-1] = 1
+        rows[-1][-2][8] += 1
+        with self.assertRaises(ValueError):
+            read_arm(iter(rows), "every8", 128, 128)
+
+    def test_clock_comparison_on_overlap(self):
+        from selective_report import equal_time
+
+        def seq(*points):
+            return dict(curve=[dict(elapsed=x, bpb=y) for x, y in points])
+
+        runs = {
+            "6": seq((1.0, 4.0), (2.0, 2.0), (5.0, 1.0)),
+            "freeze": seq((1.5, 4.0), (3.0, 1.0), (4.0, 0.9)),
+        }
+        self.assertAlmostEqual(equal_time(runs, "freeze", "6"), 0.4)
+        runs["freeze"] = seq((6.0, 3.0), (7.0, 2.0))
+        self.assertIsNone(equal_time(runs, "freeze", "6"))

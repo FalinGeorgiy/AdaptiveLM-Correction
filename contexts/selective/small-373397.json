@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-select-373397",
+  "state": "succeeded",
+  "gpu": "rtx_a6000",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 600,
+  "exit": 0,
+  "started": "2026-12-17T11:43:35.500785Z",
+  "finished": "2026-12-17T11:50:23.52953Z",
+  "created": "2026-12-17T11:41:30.335067Z",
+  "cost": 0.081051,
+  "digest": "1565678fd02d4dd926d62213345d0e737fe0bdbd64514468732c408a9c8f7fab"
+}

@@ -501,3 +501,66 @@ class SelectiveTrainingTests(unittest.TestCase):
             self.assertTrue(torch.equal(opt.state[v]["exp_avg"], m))
         self.assertFalse(torch.equal(net.blocks[10].out.weight, active))
         verify(net, opt, "freeze", 8)
+
+
+@unittest.skipIf(torch is None, "Install PyTorch for routing checks")
+class RoutingTests(unittest.TestCase):
+    def test_exact_packing_even_when_experts_are_empty(self):
+        from moe_train import TILE, layout
+
+        for ids in (
+            torch.zeros(128, dtype=torch.long),
+            torch.arange(128) % 4,
+            torch.tensor([2] * 95 + [0] * 32 + [1]),
+        ):
+            counts, positions, groups = layout(ids)
+            self.assertEqual(len(torch.unique(positions)), len(ids))
+            self.assertTrue(torch.equal(groups[positions // TILE], ids))
+            self.assertEqual(counts.tolist(), torch.bincount(ids, minlength=4).tolist())
+            self.assertTrue(set(groups.tolist()) <= set(ids.tolist()))
+
+    def test_selected_only_matches_explicit_forward_and_gradients(self):
+        from moe_train import Mixture
+        from stream_model import Block
+
+        torch.manual_seed(19)
+        ff = Mixture(Block(8, False)).double()
+        x = torch.randn(2, 32, 8, dtype=torch.float64, requires_grad=True)
+        y = ff(x)
+        flat = x.reshape(-1, 8)
+        prob = ff.router(flat).float().softmax(-1)
+        ids = prob.argmax(-1)
+        shared = ff.shared_down(torch.nn.functional.gelu(ff.shared_up(flat)))
+        pieces = []
+        for i, k in enumerate(ids.tolist()):
+            z = torch.nn.functional.gelu(flat[i] @ ff.up[k]) @ ff.down[k]
+            pieces.append(z * prob[i, k].double())
+        expected = (shared + torch.stack(pieces)).view_as(y)
+        torch.testing.assert_close(y, expected)
+        args = [x, *ff.parameters()]
+        grads = torch.autograd.grad(y.sum(), args)
+        ref = torch.autograd.grad(expected.sum(), args)
+        for actual, want in zip(grads, ref, strict=True):
+            torch.testing.assert_close(actual, want)
+        self.assertGreater(
+            float(
+                grads[
+                    1 + [id(a) for a in ff.parameters()].index(id(ff.router.weight))
+                ].norm()
+            ),
+            0,
+        )
+        self.assertEqual(ff.load.tolist(), torch.bincount(ids, minlength=4).tolist())
+        with torch.no_grad():
+            ff(x)
+        self.assertEqual(int(ff.load.sum()), 64)
+
+    def test_resident_size(self):
+        import moe_schedule as m
+        from moe_train import ExpertBlock
+        from stream_model import StreamLM
+
+        net = StreamLM(64, 12, 4)
+        self.assertEqual(sum(v.numel() for v in net.parameters()), m.size("D12")[0])
+        net.blocks = torch.nn.ModuleList(ExpertBlock(b) for b in net.blocks)
+        self.assertEqual(sum(v.numel() for v in net.parameters()), m.size("M12")[0])
