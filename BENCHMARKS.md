@@ -260,3 +260,12 @@ python small_fork_report.py contexts/small
 python small_horizon_report.py contexts/small
 python small_budget.py contexts/small/run.log
 ```
+
+Two follow-ups use the same data and targets. [Age-based warm-up](small_local.md) varies training, while [CUDA graph replay](small_graph.md) compares execution with no change in active depth. Run separately and preserve both logs.
+
+```sh
+python -Bu small_train.py --local-rates --data data/small --download --out reproduction/rates > reproduction/rates.log
+python -Bu small_train.py --graphs --data data/small --download --out reproduction/graphs > reproduction/graphs.log
+```
+
+Rebuild the paired reports with `python small_compare.py contexts/small` and `python small_compare.py contexts/small --graphs`. The latter checks all 24 recorded segment losses and development measurements plus SHA-256 fingerprints of model weights. The graph runner is specific to the fixed shapes, optimizer and twelve active layers in this study. Reusing the graph after a depth change requires a new capture.

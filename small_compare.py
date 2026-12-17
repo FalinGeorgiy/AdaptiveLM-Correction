@@ -111,6 +111,16 @@ def graph_report(ref, runs):
             "",
             f"Pass ratio = {a['end']['total']:.3f} / {b['end']['total']:.3f} = {a['end']['total'] / b['end']['total']:.3f}×. The pass includes capture where applicable and checkpoint verification.",
             "",
+            f"At {p.STEPS * p.BATCH * 128:,} training targets the verified pass processed {p.STEPS * p.BATCH * 128 / a['end']['total']:,.0f} and {p.STEPS * p.BATCH * 128 / b['end']['total']:,.0f} training targets/s for eager and replay respectively. Pass time saving = {100 * (1 - b['end']['total'] / a['end']['total']):.2f}%.",
+            "",
+            (
+                "The target comparison is censored. Do not interpret the pass ratio as time to the predeclared BPB and accuracy target."
+                if not (a["hit"] and b["hit"])
+                else "Both variants reached the predeclared target."
+            ),
+            "",
+            "![Full-depth execution by backend](graphs.svg)",
+            "",
             "The earlier scalar-rate control is an external consistency check. Only the two device-rate arms ran in the same allocation. This compares execution overhead and cannot establish a benefit from growth. No independent replication or cross-device inference.",
             "",
             "[Protocol](../../small_graph.md) · [Raw log](graphs.log) · [Job](graphs.json)",

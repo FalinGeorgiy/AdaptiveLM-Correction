@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-small-14-lr-05",
+  "state": "succeeded",
+  "gpu": "rtx_a6000",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 600,
+  "exit": 0,
+  "started": "2026-12-17T04:55:08.451456Z",
+  "finished": "2026-12-17T05:05:02.442057Z",
+  "created": "2026-12-17T04:52:41.278312Z",
+  "cost": 0.113668,
+  "digest": "37f1a785444af4c8978d92f390c81745a9a06c59fe0cbface8b32d6bfb1c19e8"
+}

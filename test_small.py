@@ -333,3 +333,22 @@ class BackendChecks(unittest.TestCase):
         self.assertEqual(stats["bpb"], 24)
         self.assertEqual(ratio(full, controls[4]), "—")
         self.assertEqual(ratio(controls[4], full), "—")
+
+
+class RecordedExecutionTests(unittest.TestCase):
+    def test_graph_and_eager_run_match_without_achieving_target(self):
+        from pathlib import Path
+
+        from small_compare import evidence, matched, ratio
+
+        root = Path(__file__).parent / "contexts" / "small"
+        fixed, _, runs, _ = matched(root, True)
+        graph, eager = runs["graph"], runs["eager"]
+        self.assertEqual(
+            evidence(graph, eager),
+            dict(initial=True, train=24, bpb=24, accuracy=24, target=None, final=True),
+        )
+        self.assertEqual(ratio(eager, graph), "—")
+        self.assertNotEqual(graph["end"]["final"], fixed[12]["end"]["final"])
+        self.assertIsNotNone(fixed[12]["hit"])
+        self.assertTrue(all(not r["hit"] for r in runs.values()))

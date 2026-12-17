@@ -1,5 +1,7 @@
 # Search plan after the capacity screen
 
+**Objective update after the first four jobs.** Optimize verified time to the same quality. The original twofold target below is retained as a stretch goal. For future confirmation replace its lower speed bound of 2 with a lower bound strictly greater than 1. Keep the paired design, endpoint requirements and test separation unchanged. A systems optimization must also be enabled for the full-depth controls when estimating the contribution of growth. No new large-model run follows automatically from a small development gain.
+
 This is a plan for separate experiments. No screen forwards its controller or tuning data to a final test.
 
 1. **Capacity first.** Start with [1.40M](small_protocol.md). Require a lead on the last three matched checks and inspect the equal-time comparison. At least one deeper model must improve the attainable quality over the shallow endpoint. If that fails, study smaller widths or a longer horizon with additional files. If only matched updates favor depth, look for a more demanding useful target beyond the shallow endpoint. Register a new target for a fresh experiment and retain all misses from previous screens.

@@ -9,9 +9,17 @@ AdaptiveLM-Correction tests when a Transformer needs all its layers. We train fr
 
 [Colab setup](BENCHMARKS.md#private-colab-setup) · [Train on your files](BENCHMARKS.md#train-on-local-files) · [Reproduce the studies](BENCHMARKS.md) · [Research audit](audit/README.md)
 
+## Full-depth CUDA graph replay
+
+**[CUDA graph replay](contexts/small/graphs.md) took 56.74 s versus 263.14 s for matched eager execution (4.638× per pass).** The final weights had identical SHA-256 fingerprints. All 24 training-loss segments, development BPB and accuracy checks matched. Both runs trained the same twelve blocks for 6,144 updates on one RTX A6000 with the learning rate stored on the device. Timing includes capture and checkpoint verification.
+
+This is an execution result on one 1.40M model and one seed, with graph first. Both ended at 1.622519 BPB and 68.835% accuracy, short of the 69% target. The original scalar-rate reference reached that target with different weights. No speed ratio to the joint target is available for this pair. [Protocol](small_graph.md) · [Code](small_replay.py) · [Measurements](contexts/small/graphs.log)
+
 ## Small models, 50.33 million byte predictions
 
 **Neither [growth schedule](contexts/small/growth.md) reached the joint target.** Staged growth finished a pass in 154.26 seconds at 1.722847 BPB. Late growth took 109.28 seconds at 1.733346 BPB. Full depth took 242.59 seconds at 1.609052 BPB. These shorter pass times do not establish a speedup at matched quality.
+
+[Warming newly enabled blocks independently](contexts/small/local.md) improved staged BPB slightly but missed the target. An earlier switch after 512 updates also missed, reaching 1.688988 BPB and 67.938% accuracy.
 
 The [four fixed depths](contexts/small/depths.md) share starting weights and the same C/C++ stream. Only 12 blocks met the joint development target of 1.65 BPB and 69% accuracy. The verified checkpoint took 210.12 seconds. Four blocks led at the end of the common clock window. These are prefixes at one width, with no independent per-depth tuning yet.
 

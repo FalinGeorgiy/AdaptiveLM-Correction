@@ -8,7 +8,7 @@ import small_plan as p
 from small_report import audit
 
 
-def chart(arms, growth=False):
+def chart(arms, growth=False, graphs=False):
     curves = [a["curve"] for a in arms]
     palette = {4: "#067666", 6: "#3858B1", 8: "#9849A4", 12: "#AC401D"}
     depths = [c[0]["depth"] for c in curves]
@@ -18,6 +18,9 @@ def chart(arms, growth=False):
         if growth
         else [f"{d} blocks" for d in depths]
     )
+    if graphs:
+        colors = ["#067666", "#3858B1"]
+        names = ["Replay", "Eager"]
     print(
         '<svg xmlns="http://www.w3.org/2000/svg" width="1060" height="680" viewBox="0 0 1060 680" role="img" aria-labelledby="name description">'
     )
@@ -42,7 +45,16 @@ def chart(arms, growth=False):
         )
 
     ink = "#162D4A"
-    label(30, 40, "When does full depth help?", 26, ink, weight=700)
+    label(
+        30,
+        40,
+        "Full depth with and without graph replay"
+        if graphs
+        else "When does full depth help?",
+        26,
+        ink,
+        weight=700,
+    )
     label(
         30,
         66,
@@ -112,7 +124,9 @@ def chart(arms, growth=False):
     label(
         30,
         660,
-        "Times shown at evaluation. Reported target times also include checkpoint writing, loading and rescoring.",
+        "At equal updates, curves can overlap. All twelve blocks train in both runs. Pass timings include final checkpoint verification."
+        if graphs
+        else "Times shown at evaluation. Reported target times also include checkpoint writing, loading and rescoring.",
         14,
     )
     print("</g></svg>")
@@ -122,8 +136,13 @@ if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("log", type=Path)
     ap.add_argument("--growth", action="store_true")
+    ap.add_argument("--graphs", action="store_true")
     args = ap.parse_args()
-    if args.growth:
+    if args.graphs:
+        from small_compare import matched
+
+        chart(list(matched(args.log, True)[2].values()), graphs=True)
+    elif args.growth:
         from small_horizon_report import read
 
         fixed, schedules = read(args.log)
