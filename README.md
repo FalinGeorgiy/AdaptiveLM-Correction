@@ -11,7 +11,11 @@ AdaptiveLM-Correction tests when a Transformer needs all its layers. We train fr
 
 ## Full-depth CUDA graph replay
 
-**[CUDA graph replay](contexts/small/graphs.md) took 56.74 s versus 263.14 s for matched eager execution (4.638× per pass).** The final weights had identical SHA-256 fingerprints. All 24 training-loss segments, development BPB and accuracy checks matched. Both runs trained the same twelve blocks for 6,144 updates on one RTX A6000 with the learning rate stored on the device. Timing includes capture and checkpoint verification.
+**Three [fresh paired seeds](contexts/replay/README.md) reproduced the full-depth execution gain.** All 72 segment checks and each pair of final weight hashes matched. Median verified pass time on an RTX A6000 was 130.86 s for eager CUDA and 56.43 s for graph replay. Paired pass ratios were 4.137×, 2.318× and 2.319×. Graph replay reached the joint target 2.314× and 2.304× faster in the two pairs with hits. Both arms missed in the remaining pair. These are development results on one small model, with substantial variability in eager timing.
+
+![Three fresh execution pairs](contexts/replay/pairs.svg)
+
+**Original pilot.** [CUDA graph replay](contexts/small/graphs.md) took 56.74 s versus 263.14 s for matched eager execution (4.638× per pass). The final weights had identical SHA-256 fingerprints. All 24 training-loss segments, development BPB and accuracy checks matched. Both runs trained the same twelve blocks for 6,144 updates on one RTX A6000 with the learning rate stored on the device. Timing includes capture and checkpoint verification.
 
 This is an execution result on one 1.40M model and one seed, with graph first. Both ended at 1.622519 BPB and 68.835% accuracy, short of the 69% target. The original scalar-rate reference reached that target with different weights. No speed ratio to the joint target is available for this pair. [Protocol](small_graph.md) · [Code](small_replay.py) · [Measurements](contexts/small/graphs.log)
 

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="432" viewBox="0 0 1000 432" role="img"><title>Verified pass time on one RTX A6000 per pair</title>
+<rect x="0.00" y="0.00" width="1000.00" height="432.00" fill="#F7FAFC" rx="3"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="32.00" y="43.00" text-anchor="start" font-weight="700" font-size="25" fill="#132B43">Verified pass time on one RTX A6000 per pair</text>
+<text x="32.00" y="71.00" text-anchor="start" font-weight="400" font-size="15" fill="#4C6577">Same 1.40M model and input stream within each seed. Shorter bars mean less time.</text>
+<rect x="216.00" y="120.00" width="1.00" height="242.00" fill="#DFE6EF" rx="3"/>
+<text x="216.00" y="109.00" text-anchor="middle" font-weight="400" font-size="13" fill="#4C6577">0 s</text>
+<rect x="330.00" y="120.00" width="1.00" height="242.00" fill="#DFE6EF" rx="3"/>
+<text x="330.00" y="109.00" text-anchor="middle" font-weight="400" font-size="13" fill="#4C6577">50 s</text>
+<rect x="444.00" y="120.00" width="1.00" height="242.00" fill="#DFE6EF" rx="3"/>
+<text x="444.00" y="109.00" text-anchor="middle" font-weight="400" font-size="13" fill="#4C6577">100 s</text>
+<rect x="558.00" y="120.00" width="1.00" height="242.00" fill="#DFE6EF" rx="3"/>
+<text x="558.00" y="109.00" text-anchor="middle" font-weight="400" font-size="13" fill="#4C6577">150 s</text>
+<rect x="672.00" y="120.00" width="1.00" height="242.00" fill="#DFE6EF" rx="3"/>
+<text x="672.00" y="109.00" text-anchor="middle" font-weight="400" font-size="13" fill="#4C6577">200 s</text>
+<rect x="786.00" y="120.00" width="1.00" height="242.00" fill="#DFE6EF" rx="3"/>
+<text x="786.00" y="109.00" text-anchor="middle" font-weight="400" font-size="13" fill="#4C6577">250 s</text>
+<text x="32.00" y="152.00" text-anchor="start" font-weight="700" font-size="17" fill="#132B43">782903</text>
+<text x="32.00" y="173.00" text-anchor="start" font-weight="400" font-size="13" fill="#4C6577">eager first</text>
+<text x="199.00" y="147.00" text-anchor="end" font-weight="700" font-size="14" fill="#AB4929">Eager</text>
+<rect x="216.00" y="131.00" width="543.08" height="21.00" fill="#AB4929" rx="3"/>
+<text x="769.08" y="147.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">238.19 s</text>
+<text x="199.00" y="175.00" text-anchor="end" font-weight="700" font-size="14" fill="#007667">Replay</text>
+<rect x="216.00" y="159.00" width="131.26" height="21.00" fill="#007667" rx="3"/>
+<text x="357.26" y="175.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">57.57 s</text>
+<text x="969.00" y="163.00" text-anchor="end" font-weight="700" font-size="21" fill="#132B43">4.14×</text>
+<text x="32.00" y="236.00" text-anchor="start" font-weight="700" font-size="17" fill="#132B43">468701</text>
+<text x="32.00" y="257.00" text-anchor="start" font-weight="400" font-size="13" fill="#4C6577">graph first</text>
+<text x="199.00" y="231.00" text-anchor="end" font-weight="700" font-size="14" fill="#AB4929">Eager</text>
+<rect x="216.00" y="215.00" width="296.97" height="21.00" fill="#AB4929" rx="3"/>
+<text x="522.97" y="231.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">130.25 s</text>
+<text x="199.00" y="259.00" text-anchor="end" font-weight="700" font-size="14" fill="#007667">Replay</text>
+<rect x="216.00" y="243.00" width="128.13" height="21.00" fill="#007667" rx="3"/>
+<text x="354.13" y="259.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">56.20 s</text>
+<text x="969.00" y="247.00" text-anchor="end" font-weight="700" font-size="21" fill="#132B43">2.32×</text>
+<text x="32.00" y="320.00" text-anchor="start" font-weight="700" font-size="17" fill="#132B43">953021</text>
+<text x="32.00" y="341.00" text-anchor="start" font-weight="400" font-size="13" fill="#4C6577">eager first</text>
+<text x="199.00" y="315.00" text-anchor="end" font-weight="700" font-size="14" fill="#AB4929">Eager</text>
+<rect x="216.00" y="299.00" width="298.36" height="21.00" fill="#AB4929" rx="3"/>
+<text x="524.36" y="315.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">130.86 s</text>
+<text x="199.00" y="343.00" text-anchor="end" font-weight="700" font-size="14" fill="#007667">Replay</text>
+<rect x="216.00" y="327.00" width="128.65" height="21.00" fill="#007667" rx="3"/>
+<text x="354.65" y="343.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">56.43 s</text>
+<text x="969.00" y="331.00" text-anchor="end" font-weight="700" font-size="21" fill="#132B43">2.32×</text>
+<text x="32.00" y="403.00" text-anchor="start" font-weight="400" font-size="14" fill="#4C6577">Includes setup, graph capture, validation, checkpoint writing and reload. Pass times do not imply target attainment.</text>
+</g></svg>

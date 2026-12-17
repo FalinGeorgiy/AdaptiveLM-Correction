@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-fresh-782903",
+  "state": "succeeded",
+  "gpu": "rtx_a6000",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 600,
+  "exit": 0,
+  "started": "2026-12-17T10:26:54.097249Z",
+  "finished": "2026-12-17T10:34:08.042615Z",
+  "created": "2026-12-17T10:24:37.223892Z",
+  "cost": 0.083039,
+  "digest": "33d42138a0baea204f1e46608eaab9091759f81645178a8644d4642a1176593a"
+}

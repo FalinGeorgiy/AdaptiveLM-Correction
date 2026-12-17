@@ -98,3 +98,18 @@ class GraphStateTests(unittest.TestCase):
             self.assertEqual(events.count(4), 9)
             self.assertEqual(events.count(6), 9)
             self.assertEqual(events.count("replay"), 4)
+
+
+class CompletedPairTests(unittest.TestCase):
+    def test_exact_weights_and_all_segments(self):
+        from pathlib import Path
+
+        from replay_report import read_pairs
+
+        pairs = read_pairs(Path(__file__).parent / "contexts" / "replay")
+        self.assertEqual(len(pairs), 3)
+        for row in pairs:
+            for k in ("train", "bpb", "accuracy"):
+                self.assertEqual(row["match"][k], 24)
+            self.assertTrue(row["match"]["final"])
+        self.assertEqual([row["match"]["target"] for row in pairs], [None, True, True])
