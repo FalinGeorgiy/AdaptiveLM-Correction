@@ -9,19 +9,19 @@ AdaptiveLM-Correction tests when a Transformer needs all its layers. We train fr
 
 [Colab setup](BENCHMARKS.md#private-colab-setup) · [Train on your files](BENCHMARKS.md#train-on-local-files) · [Reproduce the studies](BENCHMARKS.md) · [Research audit](audit/README.md)
 
-## Short scaling check through one billion parameters
+## Systems check through one billion parameters
 
-**Delayed depth reduced update time at 114M, 303M and 1B. Equal-quality acceleration remains unproven.** Each [four-way comparison](contexts/replay/scale.md) used 192 updates from matched weights on one RTX A6000. Both schedules below use CUDA Graphs. Growth starts with four blocks and activates the rest after step 96.
+**The 1B run took 93.32 s at full depth and 64.80 s with forced growth through checkpoint verification (1.44×).** This is a fixed-workload systems measurement on one seed. There is no evidence here of a gain in time to matched quality. These byte Transformers each saw 196,608 training predictions, with 8,192 development predictions per check. Both schedules use CUDA Graphs.
 
-| Model | Full updates s | Growth updates s | Full through reload s | Growth through reload s | Δ BPB | Δ accuracy (pp) |
-|---|---:|---:|---:|---:|---:|---:|
-| 114M | 5.48 | 3.62 | 10.44 | 8.69 | −0.0191 | +0.403 |
-| 303M | 12.64 | 7.67 | 25.47 | 20.26 | −0.0066 | +1.404 |
-| 1B | 36.27 | 22.21 | 93.32 | 64.80 | +0.0025 | −0.635 |
+| Size | Full through reload s | Growth through reload s | Time ratio | Updates only, full / growth s | Estimated work ratio |
+|---|---:|---:|---:|---:|---:|
+| 114M | 10.44 | 8.69 | 1.20× | 5.48 / 3.62 | 1.60× |
+| 303M | 25.47 | 20.26 | 1.26× | 12.64 / 7.67 | 1.71× |
+| 1B | 93.32 | 64.80 | 1.44× | 36.27 / 22.21 | 1.67× |
 
-Deltas subtract full depth from growth at update 192. On 1B both scores were worse with growth, including on eager CUDA. Full-depth eager CUDA took 36.32 seconds for the updates alone at 1B. Final hashes between eager and graph execution agreed at 1.4M and 114M and differed at 303M and 1B. The cause is unresolved.
+Half the 192 updates used four active blocks and half used all blocks. For step times t4 and tFull the expected update ratio before switch overhead is 2 / (1 + t4 / tFull). The final column substitutes estimated dense work for measured step time. Moving from 16 to 24 and then 20 total blocks changes this ratio mechanically. Shared startup, downloads, warm-up and CPU base creation are excluded.
 
-One seed, 196,608 byte predictions and 8,192 development predictions per check. This forced transition tests execution early in training. It cannot validate an adaptive decision, show convergence or establish code generation quality. [Design](replay_scale.md) · [Timings, curves and raw logs](contexts/replay/scale.md) · [Repeatability diagnostic and next experiments](replay_followup.md)
+The [raw results](contexts/replay/scale.md) include all score differences. A single seed cannot separate those differences from run variability or establish their sign in expectation. No fixed shallow control ran here. Initial hashes matched within each size. Final hashes between eager and graph execution agreed at 1.4M and 114M and differed at 303M and 1B. [Design](replay_scale.md) · [Next experiments](replay_followup.md)
 
 ## Ten depth policies with CUDA Graphs
 
