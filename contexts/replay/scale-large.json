@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-scale-large",
+  "state": "succeeded",
+  "gpu": "rtx_a6000",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 600,
+  "exit": 0,
+  "started": "2026-12-17T10:48:30.038173Z",
+  "finished": "2026-12-17T10:54:22.099822Z",
+  "created": "2026-12-17T10:48:21.714742Z",
+  "cost": 0.069932,
+  "digest": "8056a734a91785636aef3fff340a0696456ef3397636fd82226de28ffbf7cb9f"
+}

@@ -9,6 +9,20 @@ AdaptiveLM-Correction tests when a Transformer needs all its layers. We train fr
 
 [Colab setup](BENCHMARKS.md#private-colab-setup) · [Train on your files](BENCHMARKS.md#train-on-local-files) · [Reproduce the studies](BENCHMARKS.md) · [Research audit](audit/README.md)
 
+## Short scaling check through one billion parameters
+
+**Delayed depth reduced update time at 114M, 303M and 1B. Equal-quality acceleration remains unproven.** Each [four-way comparison](contexts/replay/scale.md) used 192 updates from matched weights on one RTX A6000. Both schedules below use CUDA Graphs. Growth starts with four blocks and activates the rest after step 96.
+
+| Model | Full updates s | Growth updates s | Full through reload s | Growth through reload s | Δ BPB | Δ accuracy (pp) |
+|---|---:|---:|---:|---:|---:|---:|
+| 114M | 5.48 | 3.62 | 10.44 | 8.69 | −0.0191 | +0.403 |
+| 303M | 12.64 | 7.67 | 25.47 | 20.26 | −0.0066 | +1.404 |
+| 1B | 36.27 | 22.21 | 93.32 | 64.80 | +0.0025 | −0.635 |
+
+Deltas subtract full depth from growth at update 192. On 1B both scores were worse with growth, including on eager CUDA. Full-depth eager CUDA took 36.32 seconds for the updates alone at 1B. Final hashes between eager and graph execution agreed at 1.4M and 114M and differed at 303M and 1B. The cause is unresolved.
+
+One seed, 196,608 byte predictions and 8,192 development predictions per check. This forced transition tests execution early in training. It cannot validate an adaptive decision, show convergence or establish code generation quality. [Design](replay_scale.md) · [Timings, curves and raw logs](contexts/replay/scale.md) · [Repeatability diagnostic and next experiments](replay_followup.md)
+
 ## Ten depth policies with CUDA Graphs
 
 **Only full depth reached the joint development target**, on two of three fresh seeds. Across [30 matched runs](contexts/replay/depth.md), automatic growth reduced median pass time from 58.17 to 37.61 seconds but lost an average 2.18 accuracy points in paired comparisons. The lookahead controller kept four blocks at all nine decisions. Its final hashes matched fixed four on all seeds, with extra probing cost.
@@ -53,7 +67,7 @@ The 16-block run briefly led four in watch loss. It never maintained the require
 
 [8,192-step report](contexts/online114/README.md) · [Study design](auto_protocol.md) · [Grid CSV](contexts/online114/curve.csv) · [Notebook](online.ipynb)
 
-**The [303M trial](contexts/online303/README.md) was interrupted.** Colab exhausted its free GPU quota during the first arm. The last visible record is update 3,328. There is no valid 303M test result or acceleration estimate. Use the [restartable quality runner](BENCHMARKS.md#resume-a-quality-run-after-a-disconnect) for future jobs with a persistent checkpoint directory.
+**The [303M trial](contexts/online303/README.md) was interrupted.** Colab exhausted its free GPU quota during the first arm. The last visible record is update 3,328. That trial produced no valid test result or acceleration estimate. Use the [restartable quality runner](BENCHMARKS.md#resume-a-quality-run-after-a-disconnect) for future jobs with a persistent checkpoint directory.
 
 A [separate compact model screen](contexts/capacity-pilot/README.md) completed one of four planned seed pairs before stopping. Eight physical blocks led four at equal updates from step 2,560 on that pair. Four reached the fixed validation target in less time. The final test remained sealed.
 

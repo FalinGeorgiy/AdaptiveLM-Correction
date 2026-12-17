@@ -113,3 +113,69 @@ class CompletedPairTests(unittest.TestCase):
                 self.assertEqual(row["match"][k], 24)
             self.assertTrue(row["match"]["final"])
         self.assertEqual([row["match"]["target"] for row in pairs], [None, True, True])
+
+
+class ScaleTests(unittest.TestCase):
+    def records(self):
+        import json
+        from pathlib import Path
+
+        root = Path(__file__).parent / "contexts" / "replay"
+        return [
+            json.loads(x[2:])
+            for x in (root / "scale-compact.log").read_text().splitlines()
+            if x.startswith("S ")
+        ][2:8]
+
+    def test_scale_rejects_bad_accounting(self):
+        from replay_scale_report import parse_arm
+
+        for i, j, value in (
+            (2, 4, 4),
+            (1, 3, 95),
+            (2, 5, math.inf),
+            (-1, 4, 0),
+            (-1, 9, 1),
+            (-1, 8, 1),
+        ):
+            with self.subTest(row=i, field=j):
+                rows = self.records()
+                rows[i][j] = value
+                with self.assertRaises(ValueError):
+                    parse_arm(iter(rows), (96, 12), "full-eager")
+
+    def test_score_match_is_distinct_from_hash_match(self):
+        from replay_scale_report import evidence, parse_arm
+
+        one = parse_arm(iter(self.records()), (96, 12), "full-eager")
+        self.assertEqual(evidence(one, dict(one, final=one["initial"])), (4, False))
+        changed = [(1.0, 1.0, 0.5), *one["metrics"][1:]]
+        self.assertEqual(evidence(one, dict(one, metrics=changed)), (3, True))
+
+
+class DiagnosticTests(unittest.TestCase):
+    def test_self_replay_before_cross_backend_comparison(self):
+        from replay_diagnostic import compare
+
+        arms = ("eager", "graph", "graph", "eager")
+        rows = [
+            dict(
+                arm=k,
+                initial="base",
+                step8="same",
+                step48=k,
+                loss=[1.0] * 8 + [float(k == "eager")] * 40,
+            )
+            for k in arms
+        ]
+        result = compare(rows)
+        self.assertEqual(
+            [x["first_loss_difference"] for x in result], [None, None, 9, 9]
+        )
+        self.assertTrue(all(x["before_capture_equal"] for x in result))
+        self.assertEqual([x["final_equal"] for x in result], [True, True, False, False])
+        rows[1]["step8"] = "different"
+        self.assertFalse(compare(rows)[1]["before_capture_equal"])
+        rows[0]["initial"] = "other"
+        with self.assertRaises(ValueError):
+            compare(rows)
