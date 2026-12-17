@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-abba303",
+  "state": "succeeded",
+  "gpu": "rtx_a6000",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 600,
+  "exit": 0,
+  "started": "2026-12-17T11:06:28.303887Z",
+  "finished": "2026-12-17T11:13:14.816226Z",
+  "created": "2026-12-17T11:03:32.588439Z",
+  "cost": 0.077792,
+  "digest": "0e7557696989ea0963707307aa7cfd67966dde35106d50a639b852fb79c997bc"
+}

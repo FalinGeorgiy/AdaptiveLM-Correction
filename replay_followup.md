@@ -4,14 +4,15 @@
 
 At widths 1024 and 2048 a different final model after changing execution mode could come from run-to-run variation or from the change in execution. Head dimension, number of blocks and width also change together across shapes. A single eager and graph trajectory cannot identify the cause. The initial weights and bytes agree.
 
-The [diagnostic](replay_diagnostic.py) is prepared for a separate experiment. It has no recorded GPU results. Use the same software and verified training input as the [size screen](replay_scale.md). Run each command in its own process. Only the first invocation needs public downloads if the cache is empty.
+The [completed diagnostic](contexts/prefix/attention.md) extends the initial proposal. It separates the math attention intervention from the deterministic algorithm request. Use a fresh process for each mode, in the same directory with the source on PYTHONPATH. These invocations download and verify public archives.
 
 ```sh
-python -Bu -m replay_diagnostic corpus --download
-python -Bu -m replay_diagnostic corpus --strict
+python -Bu -m attention_audit default
+python -Bu -m attention_audit math
+CUBLAS_WORKSPACE_CONFIG=:4096:8 python -Bu -m attention_audit deterministic
 ```
 
-At 303M run eager, graph, graph, eager from identical weights and reset seeds. Check SHA-256 after eight eager updates, before any capture, and after 48 updates. Compare both within-backend pairs before comparing across backends. Record the first different scalar loss. Equal scalar losses cannot certify equal weights. If any step-eight hashes differ, capture cannot explain that early difference. If same-backend repeats differ, measure that baseline variation before attributing anything to replay. If only across-backend comparisons differ after capture, isolate operations one at a time. The second diagnostic changes both deterministic settings and attention implementation. Its outcome alone cannot separate them. Report unsupported deterministic operations as failures. Hashing and synchronized loss reads make these diagnostic times unsuitable for a performance claim.
+All four default histories diverged before recording the graph. Isolated attention with the default 256-dimensional heads also gave unequal gradients on repeat backward evaluations. Forcing only the math attention backend restored agreement over 48 updates. Use the math condition as a reference for correctness on this setup. These synchronized diagnostic timings are unsuitable as evidence for training speed. Repeatability at head dimension 512 was probed on one operation only. No causal claim for the full billion-parameter model follows.
 
 ## Test a falsifiable alternative
 

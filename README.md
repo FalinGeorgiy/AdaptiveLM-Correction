@@ -9,6 +9,12 @@ AdaptiveLM-Correction tests when a Transformer needs all its layers. We train fr
 
 [Colab setup](BENCHMARKS.md#private-colab-setup) · [Train on your files](BENCHMARKS.md#train-on-local-files) · [Reproduce the studies](BENCHMARKS.md) · [Research audit](audit/README.md)
 
+## Repeatability at 303M
+
+**Weights diverged before CUDA graph capture.** In [twelve controlled 48-update runs](contexts/prefix/attention.md), the two eager repeats already disagreed after the first default update. Recording starts at update nine. Repeating only the attention operation gave identical outputs but different gradients on the 256-dimensional heads. Forcing math attention alone restored agreement between eager and graph runs. Enabling deterministic algorithms with the cuBLAS setting also restored agreement. Compare hashes within each condition. The two conditions do not produce the same weights as each other.
+
+The audit found no stale batches, LR updates or optimizer counters. The 512-dimensional head probe also varied on default backward passes, but the full 1B model was not retested. [Reproduction commands](replay_followup.md) · [Frozen depth comparison](prefix_protocol.md)
+
 ## Systems check through one billion parameters
 
 **The 1B run took 93.32 s at full depth and 64.80 s with forced growth through checkpoint verification (1.44×).** This is a fixed-workload systems measurement on one seed. There is no evidence here of a gain in time to matched quality. These byte Transformers each saw 196,608 training predictions, with 8,192 development predictions per check. Both schedules use CUDA Graphs.

@@ -32,6 +32,7 @@ def rebuild():
             raise ValueError(f"Checksum mismatch for {name}")
     subprocess.run([sys.executable, "research.py", "--check"], cwd=ROOT, check=True)
     commands = {
+        "contexts/prefix/attention.md": ["attention_report.py", "contexts/prefix"],
         "contexts/replay/scale.md": ["replay_scale_report.py", "contexts/replay"],
         "contexts/replay/scale.svg": ["replay_scale_chart.py", "contexts/replay"],
         "contexts/replay/depth.md": ["replay_depth_report.py", "contexts/replay"],
