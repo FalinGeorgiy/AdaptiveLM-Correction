@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="624" viewBox="0 0 1000 624" role="img"><title>Fixed and changing depth with graph replay</title>
+<rect x="0.00" y="0.00" width="1000.00" height="624.00" fill="#F7FAFC" rx="3"/>
+<g font-family="Arial, Helvetica, sans-serif">
+<text x="32.00" y="43.00" text-anchor="start" font-weight="700" font-size="25" fill="#132B43">Fixed and changing depth with graph replay</text>
+<text x="32.00" y="73.00" text-anchor="start" font-weight="400" font-size="15" fill="#4C6577">Medians across three paired seeds. Each time ratio is relative to full depth on the same allocation.</text>
+<text x="32.00" y="115.00" text-anchor="start" font-weight="700" font-size="14" fill="#4C6577">Schedule</text>
+<text x="184.00" y="115.00" text-anchor="start" font-weight="700" font-size="14" fill="#4C6577">Pass seconds</text>
+<text x="581.00" y="115.00" text-anchor="end" font-weight="700" font-size="14" fill="#4C6577">Ratio</text>
+<text x="704.00" y="115.00" text-anchor="end" font-weight="700" font-size="14" fill="#4C6577">BPB ↓</text>
+<text x="837.00" y="115.00" text-anchor="end" font-weight="700" font-size="14" fill="#4C6577">Accuracy</text>
+<text x="962.00" y="115.00" text-anchor="end" font-weight="700" font-size="14" fill="#4C6577">Hits</text>
+<text x="32.00" y="156.00" text-anchor="start" font-weight="700" font-size="16" fill="#132B43">Full</text>
+<rect x="184.00" y="142.00" width="245.00" height="19.00" fill="#132B43" rx="3"/>
+<text x="438.00" y="156.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">58.17</text>
+<text x="581.00" y="156.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.00×</text>
+<text x="704.00" y="156.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.6265</text>
+<text x="837.00" y="156.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">69.18%</text>
+<text x="962.00" y="156.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">2/3</text>
+<text x="32.00" y="197.00" text-anchor="start" font-weight="700" font-size="16" fill="#4B63A6">Staged</text>
+<rect x="184.00" y="183.00" width="167.04" height="19.00" fill="#4B63A6" rx="3"/>
+<text x="360.04" y="197.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">39.66</text>
+<text x="581.00" y="197.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.46×</text>
+<text x="704.00" y="197.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.7359</text>
+<text x="837.00" y="197.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">66.95%</text>
+<text x="962.00" y="197.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">0/3</text>
+<text x="32.00" y="238.00" text-anchor="start" font-weight="700" font-size="16" fill="#4B63A6">Auto</text>
+<rect x="184.00" y="224.00" width="158.38" height="19.00" fill="#4B63A6" rx="3"/>
+<text x="351.38" y="238.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">37.61</text>
+<text x="581.00" y="238.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.57×</text>
+<text x="704.00" y="238.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.7441</text>
+<text x="837.00" y="238.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">66.93%</text>
+<text x="962.00" y="238.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">0/3</text>
+<text x="32.00" y="279.00" text-anchor="start" font-weight="700" font-size="16" fill="#4B63A6">Late</text>
+<rect x="184.00" y="265.00" width="117.15" height="19.00" fill="#4B63A6" rx="3"/>
+<text x="310.15" y="279.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">27.82</text>
+<text x="581.00" y="279.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">2.10×</text>
+<text x="704.00" y="279.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.7498</text>
+<text x="837.00" y="279.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">66.84%</text>
+<text x="962.00" y="279.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">0/3</text>
+<text x="32.00" y="320.00" text-anchor="start" font-weight="700" font-size="16" fill="#4B63A6">Renew</text>
+<rect x="184.00" y="306.00" width="173.72" height="19.00" fill="#4B63A6" rx="3"/>
+<text x="366.72" y="320.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">41.25</text>
+<text x="581.00" y="320.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.42×</text>
+<text x="704.00" y="320.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.7364</text>
+<text x="837.00" y="320.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">66.86%</text>
+<text x="962.00" y="320.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">0/3</text>
+<text x="32.00" y="361.00" text-anchor="start" font-weight="700" font-size="16" fill="#4B63A6">Early</text>
+<rect x="184.00" y="347.00" width="236.91" height="19.00" fill="#4B63A6" rx="3"/>
+<text x="429.91" y="361.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">56.25</text>
+<text x="581.00" y="361.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.03×</text>
+<text x="704.00" y="361.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.7083</text>
+<text x="837.00" y="361.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">67.39%</text>
+<text x="962.00" y="361.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">0/3</text>
+<text x="32.00" y="402.00" text-anchor="start" font-weight="700" font-size="16" fill="#4B63A6">Fork</text>
+<rect x="184.00" y="388.00" width="112.63" height="19.00" fill="#4B63A6" rx="3"/>
+<text x="305.63" y="402.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">26.74</text>
+<text x="581.00" y="402.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">2.21×</text>
+<text x="704.00" y="402.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.7494</text>
+<text x="837.00" y="402.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">66.81%</text>
+<text x="962.00" y="402.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">0/3</text>
+<text x="32.00" y="443.00" text-anchor="start" font-weight="700" font-size="16" fill="#007667">Four</text>
+<rect x="184.00" y="429.00" width="96.93" height="19.00" fill="#007667" rx="3"/>
+<text x="289.93" y="443.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">23.01</text>
+<text x="581.00" y="443.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">2.53×</text>
+<text x="704.00" y="443.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.7494</text>
+<text x="837.00" y="443.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">66.81%</text>
+<text x="962.00" y="443.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">0/3</text>
+<text x="32.00" y="484.00" text-anchor="start" font-weight="700" font-size="16" fill="#007667">Six</text>
+<rect x="184.00" y="470.00" width="130.82" height="19.00" fill="#007667" rx="3"/>
+<text x="323.82" y="484.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">31.06</text>
+<text x="581.00" y="484.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.88×</text>
+<text x="704.00" y="484.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.6997</text>
+<text x="837.00" y="484.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">67.73%</text>
+<text x="962.00" y="484.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">0/3</text>
+<text x="32.00" y="525.00" text-anchor="start" font-weight="700" font-size="16" fill="#007667">Eight</text>
+<rect x="184.00" y="511.00" width="170.95" height="19.00" fill="#007667" rx="3"/>
+<text x="363.95" y="525.00" text-anchor="start" font-weight="400" font-size="14" fill="#132B43">40.59</text>
+<text x="581.00" y="525.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.44×</text>
+<text x="704.00" y="525.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">1.6646</text>
+<text x="837.00" y="525.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">68.13%</text>
+<text x="962.00" y="525.00" text-anchor="end" font-weight="400" font-size="15" fill="#132B43">0/3</text>
+<text x="32.00" y="574.00" text-anchor="start" font-weight="400" font-size="14" fill="#4C6577">Hits require BPB ≤ 1.65 and accuracy ≥ 69% together. Growth methods must reach all 12 blocks to qualify.</text>
+<text x="32.00" y="599.00" text-anchor="start" font-weight="400" font-size="14" fill="#4C6577">A shorter pass alone cannot establish equal quality. The signal split is for development only.</text>
+</g></svg>

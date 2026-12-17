@@ -9,6 +9,14 @@ AdaptiveLM-Correction tests when a Transformer needs all its layers. We train fr
 
 [Colab setup](BENCHMARKS.md#private-colab-setup) · [Train on your files](BENCHMARKS.md#train-on-local-files) · [Reproduce the studies](BENCHMARKS.md) · [Research audit](audit/README.md)
 
+## Ten depth policies with CUDA Graphs
+
+**Only full depth reached the joint development target**, on two of three fresh seeds. Across [30 matched runs](contexts/replay/depth.md), automatic growth reduced median pass time from 58.17 to 37.61 seconds but lost an average 2.18 accuracy points in paired comparisons. The lookahead controller kept four blocks at all nine decisions. Its final hashes matched fixed four on all seeds, with extra probing cost.
+
+Full depth led four at equal steps from step 768 through the end on each seed. At the end of their shared clock window, four still led on both metrics. These independent curves do not identify a profitable switch. [Paired uncertainty and equal-work comparisons](contexts/replay/depth.md#when-does-full-depth-lead) · [Controller protocol](replay_depth.md)
+
+![Ten depth schedules and verified outcomes](contexts/replay/depth.svg)
+
 ## Full-depth CUDA graph replay
 
 **Three [fresh paired seeds](contexts/replay/README.md) reproduced the full-depth execution gain.** All 72 segment checks and each pair of final weight hashes matched. Median verified pass time on an RTX A6000 was 130.86 s for eager CUDA and 56.43 s for graph replay. Paired pass ratios were 4.137×, 2.318× and 2.319×. Graph replay reached the joint target 2.314× and 2.304× faster in the two pairs with hits. Both arms missed in the remaining pair. These are development results on one small model, with substantial variability in eager timing.

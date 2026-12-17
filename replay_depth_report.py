@@ -8,7 +8,8 @@ from statistics import median
 
 import small_plan as p
 from replay_report import SEEDS, check_job, hit_time, pair
-from small_frontier import step_flops
+from research import interval
+from small_frontier import common, step_flops
 from small_report import digest
 from small_switch import decide
 from stream_report import require
@@ -186,11 +187,126 @@ def depth_set(root, seed):
     )
 
 
+def uncertainty(trials):
+    """Treat whole paired training runs as independent units."""
+
+    def bounds(values, log=False):
+        result = interval(values, log)
+        return (
+            f"{result['estimate']:.3f} [{result['t_low']:.3f}, {result['t_high']:.3f}]"
+        )
+
+    out = [
+        "",
+        "## Paired differences from full depth",
+        "",
+        "Mean difference across paired seeds with descriptive 95% Student intervals. Time ratios are geometric means on the log scale. Positive BPB or negative accuracy differences indicate worse quality. Three pairs give unstable intervals and these nine exploratory contrasts have no multiplicity correction.",
+        "",
+        "| Candidate | Pass ratio | Δ BPB | Δ accuracy (pp) | Peak allocated MiB, median |",
+        "|---|---:|---:|---:|---:|",
+    ]
+    for arm in ARMS[1:]:
+        pairs = [(r["graph"], r[arm]) for r, _, _ in trials.values()]
+        ratios = [math.log(a["total"] / b["total"]) for a, b in pairs]
+
+        def delta(name, scale=1):
+            return bounds(
+                [
+                    scale * (b["curve"][-1][name] - a["curve"][-1][name])
+                    for a, b in pairs
+                ]
+            )
+
+        memory = median(b["peak"] for _, b in pairs) / 2**20
+        out.append(
+            f"| {arm} | {bounds(ratios, True)} | {delta('bpb')} | {delta('accuracy', 100)} | {memory:.1f} |"
+        )
+    return out
+
+
+def fixed_curves(runs):
+    return {
+        p.DEPTHS[a]: dict(
+            curve=[
+                dict(r, flops=r["step"] * step_flops(p.DEPTHS[a]))
+                for r in runs[a]["curve"]
+            ]
+        )
+        for a in ("four", "six", "eight", "graph")
+    }
+
+
+def fixed_frontier(trials):
+    out = [
+        "",
+        "## Fixed depth at equal budgets",
+        "",
+        "Last shared observation budget per seed and axis. Select the lowest BPB among the latest available checks at or before that budget. Use all four fixed prefixes and no interpolation. The FLOP estimate includes dense training work only. This exploratory comparison excludes final I/O and cannot identify the best time to grow.",
+        "",
+        "| Seed | Budget | Best depth | Update | BPB | Accuracy |",
+        "|---:|---|---:|---:|---:|---:|",
+    ]
+    for seed, (runs, _, _) in trials.items():
+        fixed = fixed_curves(runs)
+        for axis in ("step", "elapsed", "flops"):
+            budget, depth, choices = list(common(fixed, axis))[-1]
+            point = choices[depth]
+            unit = dict(
+                step=f"{budget:,} updates",
+                elapsed=f"{budget:.3f} s",
+                flops=f"{budget / 1e12:.3f} TFLOP",
+            )[axis]
+            out.append(
+                f"| {seed} | {unit} | {depth} | {point['step']:,} | {point['bpb']:.6f} | {100 * point['accuracy']:.3f}% |"
+            )
+    return out
+
+
+def fixed_contrasts(trials):
+    out = [
+        "",
+        "## When does full depth lead?",
+        "",
+        "Exploratory diagnostic. Find the first update after which the full model always leads the prefix by at least 0.005 BPB with no lower accuracy at equal updates, including that first check. Require three or more consecutive checks through the end. Then compare full minus prefix at the end of their shared clock and work ranges. Positive BPB and negative accuracy differences favor the prefix.",
+        "",
+        "| Seed | Prefix | Start of sustained lead at equal steps | Full steps at clock limit | Δ BPB (time) | Δ pp (time) | Full steps at work limit | Δ BPB (work) | Δ pp (work) |",
+        "|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for seed, (runs, _, _) in trials.items():
+        fixed = fixed_curves(runs)
+        for depth in (4, 6, 8):
+            lead = []
+            for a, b in zip(fixed[12]["curve"], fixed[depth]["curve"], strict=True):
+                if a["bpb"] + p.MARGIN <= b["bpb"] and a["accuracy"] >= b["accuracy"]:
+                    lead.append(a["step"])
+                else:
+                    lead.clear()
+            first = f"{lead[0]:,}" if len(lead) >= 3 else "none"
+            parts = [str(seed), str(depth), first]
+            for axis in ("elapsed", "flops"):
+                _, _, r = list(common({k: fixed[k] for k in (depth, 12)}, axis))[-1]
+                parts.extend(
+                    [
+                        f"{r[12]['step']:,}",
+                        f"{r[12]['bpb'] - r[depth]['bpb']:+.5f}",
+                        f"{100 * (r[12]['accuracy'] - r[depth]['accuracy']):+.3f}",
+                    ]
+                )
+            out.append("| " + " | ".join(parts) + " |")
+    out.extend(
+        [
+            "",
+            "The prefix reaches 6,144 updates at both pairwise limits. Check spacing is 256 updates, so the latest eligible full-depth point can leave unused time or work. These are independent trajectories. A lasting gap at matched steps does not predict the payoff from activating new blocks in a trained prefix.",
+        ]
+    )
+    return out
+
+
 def report(trials):
     out = [
         "# CUDA graph depth comparison",
         "",
-        "Each seed uses one GPU allocation for the ten schedules. The comparator is full depth with graph replay on the same allocation. Time covers setup, capture, probes, target checks, checkpoint writing and reload. Accuracy and BPB use development data. Lower BPB is better.",
+        "Each seed uses one GPU allocation for the ten schedules. The comparator is full depth with graph replay on the same allocation. Time covers setup, capture, probes, target checks, checkpoint writing and reload. Accuracy and BPB use development data. The joint target requires at most 1.65 BPB and at least 69% accuracy at the same check. Lower BPB is better.",
         "",
         "| Schedule | Median pass s | Median pass ratio | Median BPB | Median accuracy | Joint hits | Paired target wins | Endpoint parity |",
         "|---|---:|---:|---:|---:|---:|---:|---:|",
@@ -220,6 +336,9 @@ def report(trials):
             "Ratios divide full graph time by candidate time within a seed. Shorter passes with misses are not improvements in time to target. A paired win requires both models to reach the joint target. Endpoint parity separately requires no higher BPB and no lower accuracy. Hits for an expanding method require all twelve blocks. A controller that stays shallow is a shallow result.",
             "",
             "![Pass times and target outcomes](depth.svg)",
+            *uncertainty(trials),
+            *fixed_frontier(trials),
+            *fixed_contrasts(trials),
             "",
             "## Seed-level measurements",
         ]

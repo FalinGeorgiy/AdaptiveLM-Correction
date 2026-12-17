@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-depth-782903",
+  "state": "succeeded",
+  "gpu": "rtx_a6000",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 600,
+  "exit": 0,
+  "started": "2026-12-17T10:34:44.07881Z",
+  "finished": "2026-12-17T10:41:32.090627Z",
+  "created": "2026-12-17T10:34:32.120028Z",
+  "cost": 0.078081,
+  "digest": "44d790d41af361c910c140aeb370158c6c1d5b3bc219603f924799fb81c33e6a"
+}
