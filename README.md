@@ -3,15 +3,63 @@
 [![Verify](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/actions/workflows/verify.yml/badge.svg)](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/actions/workflows/verify.yml)
 [![License](https://img.shields.io/badge/license-MIT-18745e)](LICENSE)
 
-AdaptiveLM-Correction tests when a Transformer needs all its layers. We train from scratch on C and C++ source files and measure how well the model predicts the next byte.
+AdaptiveLM-Correction studies a practical question for language model training. **Can a Transformer reach the same quality sooner if it starts with fewer active layers?** We train from scratch on C and C++ source code and measure next-byte prediction.
 
-**Growth from eight to twelve blocks missed the joint quality target on all four fresh seeds.** Fixed ten finished sooner and had lower final BPB than growth in all four comparisons. [Prespecified study](prefix_protocol.md) · [Results and clock curves](contexts/prefix/README.md)
+**Depth growth has yet to beat the best fixed depth at matched quality.** The latest completed experiments on the NVIDIA RTX A6000 show where the time goes.
 
-[Colab setup](BENCHMARKS.md#private-colab-setup) · [Train on your files](BENCHMARKS.md#train-on-local-files) · [Reproduce the studies](BENCHMARKS.md) · [Research audit](audit/README.md)
+- **1B parameters.** A scheduled switch from 4 to 20 blocks cut time through verified reload by 30.6% over 192 updates. Development accuracy fell by 0.635 percentage points.
+- **1.4M parameters.** Growth from 8 to 12 blocks missed the quality target on all four fresh seeds. With a two-point accuracy allowance alone, a fixed six-block model was fastest.
+- **Same weights, faster execution.** At full depth on the 1.4M model, CUDA Graphs reached the same quality about 2.3× faster in two paired runs. Both execution modes missed the target in the third pair.
+
+[GPU measurements](contexts/replay/scale.md) · [Four-seed comparison](contexts/prefix/README.md) · [Reproduce the results](#reproduce-the-rtx-a6000-experiments) · [Colab](BENCHMARKS.md#private-colab-setup) · [Research audit](audit/README.md)
+
+## RTX A6000 benchmarks
+
+The two comparisons below answer different questions. **Depth growth** changes how many blocks train at each step. **CUDA Graphs** replay the same training operations with less launch overhead. We measure the effects separately.
+
+### What changes when the model grows?
+
+Both runs used CUDA Graphs, identical starting weights and the same 196,608 C/C++ byte predictions. The upper blocks started as identity functions. Full depth trained every block from the start. Growth trained four blocks for 96 updates and all blocks for the next 96.
+
+| Model | Active blocks | Full time | Growth time | Full / growth | Δ BPB ↓ | Δ accuracy (pp) ↑ |
+|---|---:|---:|---:|---:|---:|---:|
+| 1.4M | 4 → 12 | 1.199 s | 1.137 s | 1.055× | +0.006263 | +0.049 |
+| 114M | 4 → 16 | 10.444 s | 8.695 s | 1.201× | −0.019085 | +0.403 |
+| 303M | 4 → 24 | 25.475 s | 20.265 s | 1.257× | −0.006574 | +1.404 |
+| 1B | 4 → 20 | 93.317 s | 64.799 s | 1.440× | +0.002460 | −0.635 |
+
+Deltas are growth minus full depth at step 192 on the development split. Lower bits per byte (BPB) and higher next-byte accuracy are better. The timer includes model transfer, graph capture, updates, validation, checkpoint writing, reload and rescoring. It excludes shared setup, downloads, CPU model construction and disposable warm-up.
+
+At **1B**, updates alone took 36.27 s at full depth and 22.21 s with growth. Peak PyTorch allocation before export was **16.98 GiB in both runs**. Both retained all weights. The 114M and 303M scores improved on this short run. Each size used one seed, full depth ran first, and no fixed shallow control ran at this budget. These results apply to the first 192 updates. Longer runs are needed to measure time to convergence.
+
+[Protocol](replay_scale.md) · [Time, memory and estimated FLOPs](contexts/replay/scale.md) · [Raw 1B log](contexts/replay/scale-large.log) · [Other sizes](contexts/replay/scale-compact.log)
+
+<details>
+<summary>View the learning curves by elapsed time and estimated training FLOPs</summary>
+
+![Development BPB on the same C/C++ stream at four model sizes](contexts/replay/scale.svg)
+
+</details>
+
+### How much time does CUDA graph replay save at full depth?
+
+All twelve blocks of the 1.4M model trained for 6,144 updates on 50,331,648 byte predictions. Each pair used the same GPU allocation, initial weights and batch order. The target required **BPB ≤ 1.65 and accuracy ≥ 69% at the same check**, followed by a verified checkpoint reload.
+
+| Seed | Eager pass | Graph pass | Eager to target | Graph to target | Speedup to target |
+|---|---:|---:|---:|---:|---:|
+| 782903 | 238.19 s | 57.57 s | Miss | Miss | — |
+| 468701 | 130.25 s | 56.20 s | 124.37 s | 53.75 s | 2.314× |
+| 953021 | 130.86 s | 56.43 s | 118.97 s | 51.64 s | 2.304× |
+
+Final weight hashes matched within all three pairs. All 72 recorded loss segments and development checks matched. Eager timing varied considerably. In the separate 192-step study, graph replay had little effect on full-depth update time at 303M and 1B. The small-model gain should not be extrapolated to larger workloads.
+
+[Paired results and uncertainty](contexts/replay/README.md) · [Execution protocol](replay_protocol.md) · [Original single-seed pilot](contexts/small/graphs.md)
 
 ## Which depth is fastest for a given accuracy allowance?
 
-In the [four-seed screen](contexts/prefix/README.md), each run used 6,144 updates and 50,331,648 C/C++ byte predictions. Only fixed twelve reached the prespecified joint target of ≤ 1.65 BPB and ≥ 69% accuracy, on three seeds. The first 2,048 updates of fixed eight and growth produced matching weight hashes on every seed. After activation, growth had higher time-averaged BPB than fixed eight and ten across each pair's shared observation window on all four seeds.
+We compared five fixed depths with one switch from eight to twelve blocks after update 2,048. Each of four new seeds covered all six schedules on the same GPU with CUDA Graphs, matching initial weights and 6,144 batches. The eight-block and growing models had identical weight hashes at the switch.
+
+**Only fixed twelve reached the joint target, on three of four seeds.** Fixed ten finished sooner and had lower final BPB than growth on all four. The table shows final development scores and times through verified reload. The last column compares each schedule with the most accurate fixed depth for each seed.
 
 | Active blocks | Median verified pass s | Median final BPB | Median final accuracy | Worst loss vs best fixed accuracy (pp) |
 |---|---:|---:|---:|---:|
@@ -22,29 +70,46 @@ In the [four-seed screen](contexts/prefix/README.md), each run used 6,144 update
 | 12 | 56.88 | 1.6267 | 68.968% | 0.079 |
 | 8 → 12 | 51.55 | 1.6579 | 68.411% | 0.739 |
 
-An [exploratory allowance of two percentage points](contexts/prefix/tolerance.md) was added after the study began. With that accuracy constraint alone, fixed six was fastest on each seed. Its median paired pass ratio against twelve was 1.865×. It missed 1.65 BPB on every seed. Keeping the BPB limit and lowering the accuracy threshold to 67% gave four hits for twelve, three for ten and none for growth.
+The [two-point allowance](contexts/prefix/tolerance.md) was exploratory. When we allowed accuracy to fall up to two percentage points below the best fixed model and set no BPB limit, **six blocks** were fastest on every seed. The median paired pass speedup over twelve was **1.865×**. The six-block model missed the original BPB limit every time. Keeping BPB ≤ 1.65 and lowering the accuracy floor to 67% gave four hits for twelve, three for ten and none for growth.
 
-These are active prefixes of one resident model with shared hyperparameters. Each seed used the same initial weights, CUDA Graphs, data order and one GPU across all six variants. No new test data were scored. Selecting a depth from these results requires a separate replication for validation.
+All variants kept twelve blocks in memory and used a shared training recipe. Independent tuning and evaluation on new projects remain open. The final test set stayed sealed.
+
+[Prespecified protocol](prefix_protocol.md) · [Per-seed results and clock curves](contexts/prefix/README.md) · [Measurements (CSV)](contexts/prefix/prefix.csv)
+
+### Selective updates under study
+
+The [selective update protocol](selective_protocol.md) compares periodically using all twelve blocks and freezing lower layers against fixed depths. A [separate 297M experiment](selective_tokens.md) uses a lossless code tokenizer. It measures next-token accuracy, so compare those scores only within that experiment. The tables above cover completed byte-level runs.
 
 ## Repeatability at 303M
 
-**Weights diverged before CUDA graph capture.** In [twelve controlled 48-update runs](contexts/prefix/attention.md), the two eager repeats already disagreed after the first default update. Recording starts at update nine. Repeating only the attention operation gave identical outputs but different gradients on the 256-dimensional heads. Forcing math attention alone restored agreement between eager and graph runs. Enabling deterministic algorithms with the cuBLAS setting also restored agreement. Compare hashes within each condition. The two conditions do not produce the same weights as each other.
+In [twelve controlled runs](contexts/prefix/attention.md), two eager repeats diverged on the first update with default attention. CUDA graph capture began at update nine. The isolated attention test produced equal forward outputs and different gradients at head dimensions 256 and 512. Forcing math attention or enabling deterministic algorithms with the specified cuBLAS setting restored exact agreement within each condition at 303M. The full 1B model has yet to undergo this diagnostic.
 
-The audit found no stale batches, LR updates or optimizer counters. The 512-dimensional head probe also varied on default backward passes, but the full 1B model was not retested. [Reproduction commands](replay_followup.md) · [Frozen depth comparison](prefix_protocol.md)
+[Reproduction instructions](replay_followup.md) · [Attention audit log](contexts/prefix/audit303.log)
 
-## Systems check through one billion parameters
+## Reproduce the RTX A6000 experiments
 
-**The 1B run took 93.32 s at full depth and 64.80 s with forced growth through checkpoint verification (1.44×).** This is a fixed-workload systems measurement on one seed. There is no evidence here of a gain in time to matched quality. These byte Transformers each saw 196,608 training predictions, with 8,192 development predictions per check. Both schedules use CUDA Graphs.
+From a fresh checkout, rebuild the published reports and verify the tracked checksums with Python 3.10+ and the standard library. This step uses no GPU or training downloads.
 
-| Size | Full through reload s | Growth through reload s | Time ratio | Updates only, full / growth s | Estimated work ratio |
-|---|---:|---:|---:|---:|---:|
-| 114M | 10.44 | 8.69 | 1.20× | 5.48 / 3.62 | 1.60× |
-| 303M | 25.47 | 20.26 | 1.26× | 12.64 / 7.67 | 1.71× |
-| 1B | 93.32 | 64.80 | 1.44× | 36.27 / 22.21 | 1.67× |
+```sh
+git clone https://github.com/FalinGeorgiy/AdaptiveLM-Correction.git
+cd AdaptiveLM-Correction
+python3 verify_reports.py
+```
 
-Half the 192 updates used four active blocks and half used all blocks. For step times t4 and tFull the expected update ratio before switch overhead is 2 / (1 + t4 / tFull). The final column substitutes estimated dense work for measured step time. Moving from 16 to 24 and then 20 total blocks changes this ratio mechanically. Shared startup, downloads, warm-up and CPU base creation are excluded.
+For GPU runs, the recorded environment used PyTorch 2.6.0 with CUDA 12.4, NumPy 2.2.2 and BF16 autocast. The commands below download public source archives and train models. Run each in a fresh directory so generated checkpoints stay separate.
 
-The [raw results](contexts/replay/scale.md) include all score differences. A single seed cannot separate those differences from run variability or establish their sign in expectation. No fixed shallow control ran here. Initial hashes matched within each size. Final hashes between eager and graph execution agreed at 1.4M and 114M and differed at 303M and 1B. [Design](replay_scale.md) · [Next experiments](replay_followup.md)
+```sh
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+mkdir -p reproduction
+# Six depth schedules on one paired seed at 1.4M
+(mkdir reproduction/prefix-118043 && cd reproduction/prefix-118043 && python3 -Bu -m prefix_train 118043 > run.log)
+# Short comparisons at 1.4M, 114M and 303M
+(mkdir reproduction/compact && cd reproduction/compact && python3 -Bu -m replay_scale compact > run.log)
+# Separate 1B comparison
+(mkdir reproduction/large && cd reproduction/large && python3 -Bu -m replay_scale large > run.log)
+```
+
+[Other seeds and depth schedules](replay_depth.md) · [Train on local files](BENCHMARKS.md#train-on-local-files) · [All benchmarks](BENCHMARKS.md) · [Contributing](CONTRIBUTING.md)
 
 ## Ten depth policies with CUDA Graphs
 
@@ -53,16 +118,6 @@ The [raw results](contexts/replay/scale.md) include all score differences. A sin
 Full depth led four at equal steps from step 768 through the end on each seed. At the end of their shared clock window, four still led on both metrics. These independent curves do not identify a profitable switch. [Paired uncertainty and equal-work comparisons](contexts/replay/depth.md#when-does-full-depth-lead) · [Controller protocol](replay_depth.md)
 
 ![Ten depth schedules and verified outcomes](contexts/replay/depth.svg)
-
-## Full-depth CUDA graph replay
-
-**Three [fresh paired seeds](contexts/replay/README.md) reproduced the full-depth execution gain.** All 72 segment checks and each pair of final weight hashes matched. Median verified pass time on an RTX A6000 was 130.86 s for eager CUDA and 56.43 s for graph replay. Paired pass ratios were 4.137×, 2.318× and 2.319×. Graph replay reached the joint target 2.314× and 2.304× faster in the two pairs with hits. Both arms missed in the remaining pair. These are development results on one small model, with substantial variability in eager timing.
-
-![Three fresh execution pairs](contexts/replay/pairs.svg)
-
-**Original pilot.** [CUDA graph replay](contexts/small/graphs.md) took 56.74 s versus 263.14 s for matched eager execution (4.638× per pass). The final weights had identical SHA-256 fingerprints. All 24 training-loss segments, development BPB and accuracy checks matched. Both runs trained the same twelve blocks for 6,144 updates on one RTX A6000 with the learning rate stored on the device. Timing includes capture and checkpoint verification.
-
-This is an execution result on one 1.40M model and one seed, with graph first. Both ended at 1.622519 BPB and 68.835% accuracy, short of the 69% target. The original scalar-rate reference reached that target with different weights. No speed ratio to the joint target is available for this pair. [Protocol](small_graph.md) · [Code](small_replay.py) · [Measurements](contexts/small/graphs.log)
 
 ## Small models, 50.33 million byte predictions
 
