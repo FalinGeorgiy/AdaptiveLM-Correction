@@ -187,3 +187,63 @@ class ForkTests(unittest.TestCase):
                     )
                     self.assertEqual(group["lr"], rate(2) * (factor if new else 1.0))
                     self.assertEqual(tail[1].state[v]["step"].item(), 1 if new else 2)
+
+
+class AutoTests(unittest.TestCase):
+    def test_tracker_is_online_and_ignores_watch(self):
+        import auto_plan as p
+
+        rows = [dict(step=i * 256, signal=dict(bpb=3.0 - 0.01 * i)) for i in range(10)]
+        self.assertIsNone(p.switch_at(rows[:-1]))
+        self.assertEqual(p.switch_at(rows), 2304)
+        rows[9]["signal"]["bpb"] = 1.5
+        self.assertIsNone(p.switch_at(rows))
+        rows[9]["step"] = 0
+        self.assertRaises(ValueError, p.switch_at, rows)
+        self.assertEqual(p.base_rate(128), p.base_rate(6144))
+        self.assertAlmostEqual(p.base_rate(8192), 0.00003)
+        self.assertAlmostEqual(p.factor(1, 16) * 128, p.factor(512, 16))
+        self.assertLess(p.factor(1, 24), p.factor(1, 16))
+
+    def test_crossing_needs_three_consecutive_checks(self):
+        from auto_plan import crossing
+
+        def curve(xs):
+            return [
+                dict(step=i * 256, watch=dict(bpb=v, accuracy=0.5))
+                for i, v in enumerate(xs)
+            ]
+
+        four = curve([2] * 6)
+        other = curve([2, 1.9, 1.9, 2, 1.9, 1.9])
+        self.assertIsNone(crossing(other, four, 0))
+        other[3]["watch"]["bpb"] = 1.99
+        self.assertEqual(crossing(other, four, 0), 256)
+        self.assertEqual(crossing(other, four, 512), 768)
+        other[3]["watch"]["accuracy"] = 0.49
+        self.assertIsNone(crossing(other, four, 0))
+
+    @unittest.skipIf(torch is None, "Install PyTorch for optimizer checks")
+    def test_auto_updates_only_after_signal(self):
+        import auto_plan as p
+        from auto_train import make_optimizer, step, verify_counts
+        from stream_model import StreamLM
+
+        m = StreamLM(16, 6, 4)
+        opt = make_optimizer(m)
+        scaler = torch.amp.GradScaler("cpu", init_scale=512.0)
+        rows = torch.randint(256, (2, 17))
+        with patch("torch.autocast", return_value=torch.autocast("cpu", enabled=False)):
+            step(m, opt, scaler, rows, 1, None)
+            step(m, opt, scaler, rows, 2, 2)
+            self.assertNotIn(m.blocks[-1].out.weight, opt.state)
+            step(m, opt, scaler, rows, 3, 2)
+            for g in opt.param_groups:
+                self.assertAlmostEqual(
+                    g["lr"],
+                    p.base_rate(3) * (p.factor(1, 6) if g.get("new_block") else 1),
+                )
+            step(m, opt, scaler, rows, 4, 2)
+        with patch.object(p, "STEPS", 4):
+            verify_counts(m, opt, 2)
+            self.assertRaises(ValueError, verify_counts, m, opt, 1)
