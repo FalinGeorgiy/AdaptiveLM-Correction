@@ -14,6 +14,19 @@
 
 [Selective training](contexts/selective/README.md) · [GPU measurements](contexts/replay/scale.md) · [Reproduce the results](#reproduce-the-rtx-a6000-experiments) · [Colab](BENCHMARKS.md#private-colab-setup) · [Research audit](audit/README.md)
 
+## Gradient-guided updates at 297M and 1B
+
+We used AdamW gradient statistics to select a second active block alongside block one. The complete model trains for 16 steps out of every 256 and the last 128 steps. We also measured an equally sparse schedule that always uses the first two blocks. Fixed models were trimmed before training and exported at their own depth.
+
+| Model | Updates | Full depth | Gradient policy | Fixed sparse schedule | Compact 1 block | Full / gradient | Worst accuracy loss vs best fixed |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| [297M](contexts/gradient/code.md) | 3,072 | 217.64 s | 76.46 s | 76.40 s | 24.96 s | 2.85× | 1.65 pp |
+| [1.024B](contexts/gradient/billion.md) | 2,048 | 461.77 s | 149.27 s | 146.71 s | 30.03 s | 3.10× | 1.80 pp |
+
+The gradient policy satisfied the accuracy allowance on every paired seed at these sizes. **On all six pairs the compact one-block control finished sooner, had higher accuracy and reached the joint target earlier.** The 1B policy used all 20 blocks on 256 updates and two blocks otherwise. Only about 1.31 million real tokens were predicted per arm at 1B. These early results leave full pretraining speed unresolved.
+
+Times and within-seed ratios are medians over three seeds. Every arm includes two verified checkpoint exports. The joint target was 2.55 BPB and 38% next-token accuracy. The smaller [byte pilot](contexts/gradient/pilot.md) missed the two-point allowance. [Cost decomposition](contexts/gradient/cost.md) · [Registered design](gradient_protocol.md) · [100M-token follow-up](tall_protocol.md)
+
 ## Selective updates on RTX A6000
 
 Every eighth update uses all twelve blocks. The other seven use four. This averages five blocks per training update. The selective model is evaluated at twelve. Each fixed model uses the same prefix at training and evaluation. Both keep twelve blocks resident. CUDA Graphs, a shared AdamW schedule and deterministic algorithms apply to both sides.

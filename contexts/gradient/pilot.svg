@@ -1,7 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="460" viewBox="0 0 1000 460" role="img"><title>1.40M byte pilot · gradient routing</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="460" viewBox="0 0 1000 460" role="img"><title>1.40M parameters, byte pilot · gradient routing</title>
 <rect x="0.00" y="0.00" width="1000.00" height="460.00" fill="#F7FAFC" rx="3"/>
 <g font-family="Arial, Helvetica, sans-serif">
-<text x="32.00" y="43.00" text-anchor="start" font-weight="700" font-size="25" fill="#132B43">1.40M byte pilot · gradient routing</text>
+<text x="32.00" y="43.00" text-anchor="start" font-weight="700" font-size="25" fill="#132B43">1.40M parameters, byte pilot · gradient routing</text>
 <text x="32.00" y="70.00" text-anchor="start" font-weight="400" font-size="15" fill="#4C6577">Development BPB versus elapsed seconds. Dots mark reloaded checkpoints. Lower BPB is better.</text>
 <rect x="32.00" y="96.00" width="19.00" height="4.00" fill="#132B43" rx="3"/>
 <text x="57.00" y="103.00" text-anchor="start" font-weight="700" font-size="14" fill="#132B43">Best eligible fixed</text>

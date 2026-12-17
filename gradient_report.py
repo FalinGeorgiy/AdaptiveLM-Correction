@@ -16,9 +16,9 @@ from stream_report import require
 
 TIMEOUT = {"pilot": 600, "code": 1300, "billion": 2180}
 LABEL = {
-    "pilot": "1.40M byte pilot",
-    "code": "297M code tokens",
-    "billion": "1.024B code tokens",
+    "pilot": "1.40M parameters, byte pilot",
+    "code": "297M parameters, code tokens",
+    "billion": "1.024B parameters, code tokens",
 }
 VOCAB = "cea309653790a451b22fa8b146cb091f1e63ce548ab73daf3d37d62a9c0f10f6"
 SIGNAL = "493312e09b2ce202e1459c2605d02d20e53158862a8de1d6a90ff1ac0fd2b8c6"

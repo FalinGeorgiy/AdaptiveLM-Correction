@@ -1,4 +1,4 @@
-# 297M code tokens · gradient routing
+# 297M parameters, code tokens · gradient routing
 
 **Primary wins 0/3.** The gradient controller must satisfy the final accuracy allowance and finish strictly earlier than the fastest eligible fixed model on every seed. The comparator can vary by seed. The ranking is exploratory and uses development data only.
 

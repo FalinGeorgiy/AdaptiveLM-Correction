@@ -1,4 +1,4 @@
-# 1.40M byte pilot · gradient routing
+# 1.40M parameters, byte pilot · gradient routing
 
 **Primary wins 0/1.** The gradient controller must satisfy the final accuracy allowance and finish strictly earlier than the fastest eligible fixed model on every seed. The comparator can vary by seed. The ranking is exploratory and uses development data only.
 

@@ -1,0 +1,13 @@
+{
+  "name": "adaptive-grad-billion-663263",
+  "state": "succeeded",
+  "gpu": "rtx_a6000",
+  "image": "pytorch/pytorch:2.6.0-cuda12.4-cudnn9-runtime",
+  "timeout": 2180,
+  "exit": 0,
+  "started": "2026-12-17T13:35:14.57946Z",
+  "finished": "2026-12-17T14:01:36.683159Z",
+  "created": "2026-12-17T13:35:06.169316Z",
+  "cost": 0.30276,
+  "digest": "cccba7d0c3cc6d467e780bf2535279c06c587b273b76bebeeaa2d3ace0be30bc"
+}
