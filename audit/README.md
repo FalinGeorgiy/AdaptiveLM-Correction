@@ -1,4 +1,4 @@
-# AdaptiveLM-Correction | Research audit
+# FLM | Research audit
 
 **Decision.** Progressive growth reduces time to eight updates on this workload. The claim that it preserves quality against a calibrated full-width baseline **failed**. In the follow-up, growth also lost to staying compact on mean time, memory, validation loss, test loss and accuracy. We have no evidence of a reduction in full pretraining cost at matched quality.
 
@@ -6,7 +6,7 @@
 
 ## 1. Strongest test
 
-We froze the [replication design and seed draw](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/commit/7a68462ba63489d64e3f9827db3ca69cfcd83a8d) after inspecting the original three splits and before collecting ten new C blocks. The unit is a seed block of paired runs on fixed files. Each arm saw the same shuffled batches. The two main treatments ran in random balanced order. Compact always ran last. This is a within-session replication by the project, with no external lab or new corpus.
+We froze the [replication design and seed draw](https://github.com/FalinGeorgiy/FLM/commit/7a68462ba63489d64e3f9827db3ca69cfcd83a8d) after inspecting the original three splits and before collecting ten new C blocks. The unit is a seed block of paired runs on fixed files. Each arm saw the same shuffled batches. The two main treatments ran in random balanced order. Compact always ran last. This is a within-session replication by the project, with no external lab or new corpus.
 
 | Eight updates on C, T4 | Mean s | Valid BPB | Test BPB | Test accuracy | Mean MLX peak GiB | Estimated products TFLOP |
 |---|---:|---:|---:|---:|---:|---:|
@@ -73,7 +73,7 @@ The 224 fits include zero-update constructions and repeat timings. Their summed 
 
 ### Cache correction and sampling
 
-The name AdaptiveLM-Correction covers several interventions. The original [correction](../correction.py) uses a byte-conditioned estimate of fresh-minus-cached activation, a clipped projection of parameter displacement and an approximate backward contribution. In the [same-state audit](../results/audit/) the median relative gradient error ‖ĝ − g‖₂/‖g‖₂ fell from 1.0078 to 0.5834 and cosine rose from 0.6545 to 0.8291 across 36 snapshots. The same seeds and states recur. These statistics describe the mechanism, with no independent timing evidence. On A the combined arm hit the reference threshold in **0/3** runs, on B in 3/3. Delaying partial updates improved A hits from 1/3 to 3/3 in a new series, with median 18.09 s versus full 16.33 s.
+This audit covers several early experiments on caching, sampling and model growth. The original [correction](../correction.py) uses a byte-conditioned estimate of fresh-minus-cached activation, a clipped projection of parameter displacement and an approximate backward contribution. In the [same-state audit](../results/audit/) the median relative gradient error ‖ĝ − g‖₂/‖g‖₂ fell from 1.0078 to 0.5834 and cosine rose from 0.6545 to 0.8291 across 36 snapshots. The same seeds and states recur. These statistics describe the mechanism, with no independent timing evidence. On A the combined arm hit the reference threshold in **0/3** runs, on B in 3/3. Delaying partial updates improved A hits from 1/3 to 3/3 in a new series, with median 18.09 s versus full 16.33 s.
 
 Balanced sampling chooses a partition before dropping one of four groups uniformly. Every row has inclusion probability 3/4, so E[Σ retained gradients / 24] = (3/4)Σgᵢ/24 = Σgᵢ/32. This identity applies before clipping and AdamW. It does not imply zero bias after the nonlinear update. Median first-hit times were 18.48 versus 12.59 s on A and 8.60 versus 10.44 s on B. Neither intervention passed a two-split acceleration requirement.
 

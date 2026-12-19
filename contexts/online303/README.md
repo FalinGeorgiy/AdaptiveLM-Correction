@@ -6,7 +6,7 @@ The [console excerpt](console.txt) transcribes the rounded output from the noteb
 
 | Item | Observed or planned value |
 |---|---|
-| Implementation | [1945ede](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/1945ede39b098473e7fc14e7caa5f6fba33e94b1) |
+| Implementation | [1945ede](https://github.com/FalinGeorgiy/FLM/tree/1945ede39b098473e7fc14e7caa5f6fba33e94b1) |
 | Planned shape | 24 blocks, width 1,024, 302,868,480 parameters |
 | Last observed progress | 3,328 / 8,192 updates, 3,407,872 training targets |
 | Last visible watch BPB | 1.96755 at 782.7 fit seconds |

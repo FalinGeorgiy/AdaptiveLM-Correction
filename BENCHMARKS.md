@@ -15,7 +15,7 @@ Upload [online.ipynb](online.ipynb), [depth.ipynb](depth.ipynb) or [colab.ipynb]
 
 ## Automatic activation at 114M and 303M
 
-[Online notebook](online.ipynb) · [Protocol](auto_protocol.md) · [Pinned training code](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/1945ede39b098473e7fc14e7caa5f6fba33e94b1)
+[Online notebook](online.ipynb) · [Protocol](auto_protocol.md) · [Pinned training code](https://github.com/FalinGeorgiy/FLM/tree/1945ede39b098473e7fc14e7caa5f6fba33e94b1)
 
 Use a fresh CUDA environment with PyTorch and NumPy. The first run downloads public source archives, checks SHA-256 and partitions files. Keep the three model files per size in temporary storage. The test pass reloads them once all three schedules at that size have finished. The notebook runs the pinned version and returns to the current revision for reporting.
 
@@ -64,13 +64,13 @@ python stream_check.py reproduction/depth --data data --larger
 python depth_report.py reproduction/depth
 ```
 
-The [2,048-step protocol](stream_protocol.md) uses [7188984](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/71889840459a30a97330f64f1cfb6c65250bc0cd). The [4,096-step protocol](depth_protocol.md) uses [e11984a](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/e11984a83223c2246545bd6a112d0ba251ed5888). The check scripts compare the source hashes declared by each experiment to its pinned revision. For exact provenance, run each trainer at its pinned revision and return to the current revision for reporting, as the notebook does. Add `--history` to the stream checks only for results from their pinned revisions in a full Git clone. On the earlier MLX environment, `python stream_reference.py --download --data data` produces the optional fixed eight-byte table control. It does not participate in training.
+The [2,048-step protocol](stream_protocol.md) uses [7188984](https://github.com/FalinGeorgiy/FLM/tree/71889840459a30a97330f64f1cfb6c65250bc0cd). The [4,096-step protocol](depth_protocol.md) uses [e11984a](https://github.com/FalinGeorgiy/FLM/tree/e11984a83223c2246545bd6a112d0ba251ed5888). The check scripts compare the source hashes declared by each experiment to its pinned revision. For exact provenance, run each trainer at its pinned revision and return to the current revision for reporting, as the notebook does. Add `--history` to the stream checks only for results from their pinned revisions in a full Git clone. On the earlier MLX environment, `python stream_reference.py --download --data data` produces the optional fixed eight-byte table control. It does not participate in training.
 
-For the optional diagnostic in [1e35ee1](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/1e35ee169d4302116bdcc4748fc43b213c1a4213), set both RUN_LARGER and RUN_FOUR in the notebook. In a local clone, run `python depth_train.py --data data --arm four --out reproduction/depth/four` after the longer pair and rerun its check and report. This control keeps 12 blocks neutral throughout training. Only four blocks, the embeddings, the head and the final normalization train. The saved file still contains all 16 blocks. Its fixed last position and single seed limit the interpretation of elapsed time.
+For the optional diagnostic in [1e35ee1](https://github.com/FalinGeorgiy/FLM/tree/1e35ee169d4302116bdcc4748fc43b213c1a4213), set both RUN_LARGER and RUN_FOUR in the notebook. In a local clone, run `python depth_train.py --data data --arm four --out reproduction/depth/four` after the longer pair and rerun its check and report. This control keeps 12 blocks neutral throughout training. Only four blocks, the embeddings, the head and the final normalization train. The saved file still contains all 16 blocks. Its fixed last position and single seed limit the interpretation of elapsed time.
 
 ### Branch from a shared optimizer state
 
-Enable RUN_FORK in the Colab notebook to repeat the [transition check](contexts/fork/README.md) independently of the other runs. This uses one shared prefix and three validation-only continuations. A full Git clone can also run the [pinned code](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/5701b77191a8d61e9ea31de97f244e01e720576b) and check it with the current report script.
+Enable RUN_FORK in the Colab notebook to repeat the [transition check](contexts/fork/README.md) independently of the other runs. This uses one shared prefix and three validation-only continuations. A full Git clone can also run the [pinned code](https://github.com/FalinGeorgiy/FLM/tree/5701b77191a8d61e9ea31de97f244e01e720576b) and check it with the current report script.
 
 ```sh
 python depth_fork.py --data data --download --out reproduction/fork
@@ -120,9 +120,9 @@ Append `--svg` to a report command to emit the chart. The D screen must precede 
 
 | Study | Fixed comparison | Measured source |
 |---|---|---|
-| [D](contexts/horizon/README.md) | Matched four-byte priors with validation-only selection | [a83aad0](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/a83aad0cf3336fb4b6c51439bd837c7a617684ea) |
-| [E](contexts/horizon/extended.md) | Matched eight-byte priors and a compact control | [e4019df](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/e4019dfaf7ea1eae9b244ac48f927516a3f3acd7) |
-| [F](contexts/horizon/recipes.md) | Change both the initialization and training schedule with a common output scale | [5aa52dd](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/5aa52dd8c5803c410907fe8bf54351a84e677924) |
+| [D](contexts/horizon/README.md) | Matched four-byte priors with validation-only selection | [a83aad0](https://github.com/FalinGeorgiy/FLM/tree/a83aad0cf3336fb4b6c51439bd837c7a617684ea) |
+| [E](contexts/horizon/extended.md) | Matched eight-byte priors and a compact control | [e4019df](https://github.com/FalinGeorgiy/FLM/tree/e4019dfaf7ea1eae9b244ac48f927516a3f3acd7) |
+| [F](contexts/horizon/recipes.md) | Change both the initialization and training schedule with a common output scale | [5aa52dd](https://github.com/FalinGeorgiy/FLM/tree/5aa52dd8c5803c410907fe8bf54351a84e677924) |
 
 All three studies reuse the same training and validation windows. Final test files differ. Each run builds its initialization solely from training bytes. Validation informed the experiment designs. Compare arms within a study. The earlier [audit](audit/README.md) covers the original experiments and predates these runs.
 
@@ -134,7 +134,7 @@ A and B use different files from Lua and fmt. C trains and evaluates on new proj
 
 To reproduce the measurement, budget about 11 GB of temporary space for 24 full-size safetensors checkpoints. The runner reloads each one and checks the test results. Validation, automatic rate estimation, growth and the logit check are timed. Reading the corpus, testing, saving, reloading and hashing the final checkpoints are outside the measurement. Wall time to run the entire suite can therefore be much longer than the sum of the fit times.
 
-The [research audit](audit/README.md) reports a follow-up against calibrated full width. The measured [replication code](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/7a68462ba63489d64e3f9827db3ca69cfcd83a8d) generated [30 runs](contexts/replication/runs/). Separate [first-step diagnostics](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/52633b52294dc1019e5f65d73b4277e9cb2a3f40) evaluate restored parameter groups on validation only. Use fresh output directories for each command.
+The [research audit](audit/README.md) reports a follow-up against calibrated full width. The measured [replication code](https://github.com/FalinGeorgiy/FLM/tree/7a68462ba63489d64e3f9827db3ca69cfcd83a8d) generated [30 runs](contexts/replication/runs/). Separate [first-step diagnostics](https://github.com/FalinGeorgiy/FLM/tree/52633b52294dc1019e5f65d73b4277e9cb2a3f40) evaluate restored parameter groups on validation only. Use fresh output directories for each command.
 
 ~~~sh
 python replication.py --data data --download --out reproduction/replication --require-cuda
@@ -205,11 +205,11 @@ Each command uses the current checkout. The [Colab notebook](colab.ipynb) checks
 
 | Study | Measured source | Protocol | Report |
 |---|---|---|---|
-| Progressive growth | [2df92b6](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/2df92b61e0df57f34e61784a6ee7e63d4f5a393f) | [Growth](growth_protocol.md) | [T4](contexts/growth/README.md) |
-| Optimizers | [d5fd338](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/d5fd338d045faac99a9c31b053bef854a9f129d1) | [Fixed budget](optimizer_protocol.md) | [T4](contexts/optimizers/README.md) |
-| Frozen transfer | [421aac6](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/421aac68e22d37a8bb5a32b9bea1caa797f2f446) | [Transfer](pretrained_protocol.md) | [T4](contexts/transfer.md) |
-| Wide pilot | [d9b1014](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/d9b10140b81018be49a3eb9aa575449ec3da7e2b) | [Scaling](wide_protocol.md) | [T4](contexts/wide/README.md) |
-| Compact | [6ff7733](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/tree/6ff77334c8ebce2dfb87a2538b13856b83fdf7b8) | [Initialization](context_protocol.md) | [T4](contexts/t4/README.md) / [M1](contexts/m1/README.md) |
+| Progressive growth | [2df92b6](https://github.com/FalinGeorgiy/FLM/tree/2df92b61e0df57f34e61784a6ee7e63d4f5a393f) | [Growth](growth_protocol.md) | [T4](contexts/growth/README.md) |
+| Optimizers | [d5fd338](https://github.com/FalinGeorgiy/FLM/tree/d5fd338d045faac99a9c31b053bef854a9f129d1) | [Fixed budget](optimizer_protocol.md) | [T4](contexts/optimizers/README.md) |
+| Frozen transfer | [421aac6](https://github.com/FalinGeorgiy/FLM/tree/421aac68e22d37a8bb5a32b9bea1caa797f2f446) | [Transfer](pretrained_protocol.md) | [T4](contexts/transfer.md) |
+| Wide pilot | [d9b1014](https://github.com/FalinGeorgiy/FLM/tree/d9b10140b81018be49a3eb9aa575449ec3da7e2b) | [Scaling](wide_protocol.md) | [T4](contexts/wide/README.md) |
+| Compact | [6ff7733](https://github.com/FalinGeorgiy/FLM/tree/6ff77334c8ebce2dfb87a2538b13856b83fdf7b8) | [Initialization](context_protocol.md) | [T4](contexts/t4/README.md) / [M1](contexts/m1/README.md) |
 
 The T4 runs used a Colab GPU. The M1 ran on battery during interactive browser use. Load varied, and absolute wall times should be interpreted accordingly. We retained all measured trials.
 

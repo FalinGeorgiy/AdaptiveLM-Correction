@@ -1,36 +1,49 @@
-# AdaptiveLM-Correction
+# FLM · Selective Layer Training for Language Models
 
-[![Verify](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/actions/workflows/verify.yml/badge.svg)](https://github.com/FalinGeorgiy/AdaptiveLM-Correction/actions/workflows/verify.yml)
+[![Verify](https://github.com/FalinGeorgiy/FLM/actions/workflows/verify.yml/badge.svg)](https://github.com/FalinGeorgiy/FLM/actions/workflows/verify.yml)
 [![License](https://img.shields.io/badge/license-MIT-18745e)](LICENSE)
 
-**Can a Transformer train faster by updating some blocks less often?** We train from scratch on C and C++ source code. We measure the time through checkpoint reload and compare with fixed depths on the same GPU, starting weights and input stream within each architecture.
+**Can we reach the same model quality in fewer GPU-hours?** FLM studies how often each Transformer layer needs to train. We use gradient statistics from AdamW to choose which layers to update, then evaluate the full model.
 
-**No tested selective schedule consistently beat the fastest qualifying fixed depth.** Several schedules shortened a fixed pass relative to full depth. The strongest control changes with the workload and the allowed accuracy loss.
+Our first target is a **3× speedup on the same tokens** with a drop of **at most 2 percentage points in next-token accuracy** relative to training every layer on every step. A useful schedule also has to beat the fastest smaller model that meets the same accuracy requirement. We train on C and C++ source code and publish the protocols, raw logs and unsuccessful runs.
 
-- **[1.4M byte model](contexts/selective/small.md).** With a two-point accuracy allowance, fixed five was the fastest single recipe that qualified on every seed. It took 30.10 s versus 64.41 s for twelve. The worst loss of 1.917 points was close to the limit.
-- **[297M code token model](contexts/selective/tokens.md).** Periodic full updates ran 1.78× as fast as full depth over 1,024 steps. Fixed four finished sooner and scored higher on all four seeds. This measures early training only.
-- **[Small mixture of experts](contexts/selective/mixture.md).** Selective updates shortened a pass by a factor of 1.37 against full MoE. Fixed five-layer MoE finished sooner with better median accuracy.
-- **[1B system check](contexts/replay/scale.md).** A single 192-step run with scheduled growth took 64.80 s versus 93.32 s at full depth. It had no shallow control. Faster convergence at 1B remains unproven.
+**The 3× target remains open.** On 100.66 million tokens, selecting layers by gradient gave a **3.87×** speedup over training all 24 layers, but accuracy fell by 5.75 to 6.32 points. A fixed eight-layer model was the fastest configuration to stay within the limit on all three seeds, at **2.64×**.
 
-[Selective training](contexts/selective/README.md) · [GPU measurements](contexts/replay/scale.md) · [Reproduce the results](#reproduce-the-rtx-a6000-experiments) · [Colab](BENCHMARKS.md#private-colab-setup) · [Research audit](audit/README.md)
+[Results by seed](contexts/tall/README.md) · [Verify the results](#verify-the-results) · [1B experiments](#gradient-guided-updates-at-297m-and-1b) · [GPU costs](contexts/tall/hardware.md) · [Contribute](CONTRIBUTING.md)
 
-## One pass over 100.66 million C/C++ tokens
+## Which layers need an update?
 
-[Thirty training runs](contexts/tall/README.md) on RTX 6000 Ada compared eight compact depths with two schedules that export all 24 layers. Each paired seed shared starting weights and input order. Every pass included 12,288 updates, 48 evaluations and eight checked saves with reloading. The table shows medians across three seeds, paired speed ratios and the largest accuracy loss against full depth. Full depth had the highest final accuracy on every seed.
+We start with a 24-layer, 32.22M-parameter Transformer. Every 256 steps we train all layers for 16 steps. The [controller](gradient_plan.py) uses the [changes in AdamW moments](gradient_protocol.md#controller) during those steps to rank layers by how consistently their gradients point in the same direction. It then trains the first layer and the highest-ranked remaining layer. A simpler schedule uses the first two layers instead. Both schedules finish with 128 full updates and export all 24 layers. The fixed-depth runs train and export only the layers they use.
 
-| Training policy | Exported parameters | Pass | Accuracy | BPB | Full / policy | Worst loss |
+| Training method | Pass time | Speedup | Accuracy | BPB ↓ | Worst drop | Within 2 pp |
 |---|---:|---:|---:|---:|---:|---:|
-| Full 24 | 32.22M | 393.92 s | 73.84% | 1.0649 | 1.00× | 0.00 pp |
-| Gradient selection | 32.22M | 101.97 s | 67.57% | 1.3473 | 3.87× | 6.32 pp |
-| Fixed sparse schedule | 32.22M | 101.00 s | 69.11% | 1.2859 | 3.95× | 4.86 pp |
-| Fixed 8 | 12.52M | 149.31 s | 72.43% | 1.1298 | 2.64× | 1.53 pp |
-| Fixed 2 | 5.13M | 58.72 s | 69.35% | 1.2751 | 6.71× | 4.63 pp |
+| All 24 layers | 393.92 s | 1.00× | 73.84% | 1.0649 | — | 3/3 |
+| Gradient selection | 101.97 s | 3.87× | 67.57% | 1.3473 | 6.32 pp | 0/3 |
+| First two layers between full updates | 101.00 s | 3.95× | 69.11% | 1.2859 | 4.86 pp | 0/3 |
+| **Fixed 8 layers** | **149.31 s** | **2.64×** | **72.43%** | **1.1298** | **1.53 pp** | **3/3** |
+| Fixed 6 layers | 118.38 s | 3.33× | 71.99% | 1.1525 | 2.013 pp | 2/3 |
 
-**Neither schedule passed the registered 3× and two-point test on any seed.** Eight layers were the fastest single fixed recipe within two points on every seed. Six layers missed once by 0.013 points. In an [exploratory six-point comparison](contexts/tall/tolerance.md), the fixed sparse schedule passed against full depth on all three seeds and gradient selection passed once. Two permanently active layers finished sooner and gave higher accuracy and lower BPB than either schedule on every seed.
+Each of the [30 runs](contexts/tall/README.md) processed 100,663,296 tokens in 12,288 updates on an RTX 6000 Ada. Within each seed, all methods shared the initial weights before trimming and the same batch order. Times include validation and eight checkpoint saves, reloads and checks. We report medians across three seeds, computing each speedup within its pair. The worst drop is the largest loss in development accuracy relative to full depth, in percentage points (pp).
 
-At equal token counts, [24 layers beat every shallower control](contexts/tall/depth.md) on both metrics at every verified checkpoint. The first verified checkpoint with at least 55% accuracy and at most 1.65 BPB came earliest with three layers on all seeds. Median times were 9.28 s for three layers, 24.97 s for gradient selection and 49.53 s for full depth. This early target is separate from the final accuracy allowance. All comparisons use development data with one shared recipe. The held-out split stayed closed.
+Six layers came closest to the milestone, missing the limit by 0.013 points on one seed. The simple schedule took about as long as the controller and achieved higher accuracy on every seed. We have yet to show that selecting layers by gradient improves on either alternative.
 
-[Protocol](tall_protocol.md) · [Clocks, FLOPs and switches](contexts/tall/efficiency.md) · [Hardware and cost](contexts/tall/hardware.md) · [Checkpoint curves](contexts/tall/long.svg)
+### How soon did each model reach the same early target?
+
+We timed the first verified checkpoint with at least 55% accuracy and at most 1.65 bits per byte (BPB). Median times were 9.28 s for three fixed layers, 24.97 s for the controller and 49.53 s for all 24 layers. This is an early checkpoint. Full pretraining speed at matched quality remains an open question.
+
+[Protocol](tall_protocol.md) · [Learning curves](contexts/tall/long.svg) · [Raw measurements](contexts/tall/long.csv) · [Accuracy thresholds](contexts/tall/tolerance.md) · [Layer choices](contexts/tall/efficiency.md) · [Effect of depth](contexts/tall/depth.md)
+
+## Verify the results
+
+Use Python 3.10 or later. This checks file hashes and rebuilds the published reports from the recorded logs using only the standard library. It requires no GPU or training data downloads.
+
+```sh
+git clone https://github.com/FalinGeorgiy/FLM.git
+cd FLM
+python3 verify_reports.py
+```
+
+[Run the GPU experiments](#run-the-gpu-experiments) · [Colab setup](BENCHMARKS.md#private-colab-setup) · [Training on your own files](BENCHMARKS.md#train-on-local-files) · [Research audit](audit/README.md)
 
 ## Gradient-guided updates at 297M and 1B
 
@@ -44,6 +57,43 @@ We used AdamW gradient statistics to select a second active block alongside bloc
 The gradient policy satisfied the accuracy allowance on every paired seed at these sizes. **On all six pairs the compact one-block control finished sooner, had higher accuracy and reached the joint target earlier.** The 1B policy used all 20 blocks on 256 updates and two blocks otherwise. Only about 1.31 million real tokens were predicted per arm at 1B. These early results leave full pretraining speed unresolved.
 
 Times and within-seed ratios are medians over three seeds. Every arm includes two verified checkpoint exports. The joint target was 2.55 BPB and 38% next-token accuracy. The smaller [byte pilot](contexts/gradient/pilot.md) missed the two-point allowance. [Cost decomposition](contexts/gradient/cost.md) · [Registered design](gradient_protocol.md) · [100M-token follow-up](contexts/tall/README.md)
+
+## Run the GPU experiments
+
+<details>
+<summary>Commands for the 100M-token study, selective training, MoE and growth experiments</summary>
+
+For GPU runs, the recorded environment used PyTorch 2.6.0 with CUDA 12.4, NumPy 2.2.2 and BF16 autocast. The commands below download public source archives and train models. Run each in a fresh directory so generated checkpoints stay separate.
+
+```sh
+export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
+mkdir -p reproduction
+# Run each selective comparison in a fresh directory
+export CUBLAS_WORKSPACE_CONFIG=:4096:8
+(mkdir reproduction/byte && cd reproduction/byte && python3 -Bu -m selective_train small 171137 > run.log)
+(mkdir reproduction/code && cd reproduction/code && python3 -Bu -m selective_train tokens 171137 > run.log)
+(mkdir reproduction/experts && cd reproduction/experts && python3 -Bu -m moe_train > run.log)
+# One 100.66M-token paired seed on RTX 6000 Ada
+(mkdir reproduction/tall && cd reproduction/tall && python3 -Bu -m tall_train 137873 > run.log)
+unset CUBLAS_WORKSPACE_CONFIG
+# Six depth schedules on one paired seed at 1.4M
+(mkdir reproduction/prefix-118043 && cd reproduction/prefix-118043 && python3 -Bu -m prefix_train 118043 > run.log)
+# Short comparisons at 1.4M, 114M and 303M
+(mkdir reproduction/compact && cd reproduction/compact && python3 -Bu -m replay_scale compact > run.log)
+# Separate 1B comparison
+(mkdir reproduction/large && cd reproduction/large && python3 -Bu -m replay_scale large > run.log)
+```
+
+[Other seeds and depth schedules](replay_depth.md) · [Train on local files](BENCHMARKS.md#train-on-local-files) · [All benchmarks](BENCHMARKS.md) · [Contributing](CONTRIBUTING.md)
+
+</details>
+
+## More experiments
+
+[Small mixture of experts](contexts/selective/mixture.md) · [Selective updates](contexts/selective/README.md) · [Model growth](contexts/replay/scale.md) · [CUDA Graphs](contexts/replay/README.md) · [All benchmarks](BENCHMARKS.md)
+
+<details>
+<summary>RTX A6000 results from 1.4M to 1B parameters</summary>
 
 ## Selective updates on RTX A6000
 
@@ -127,38 +177,10 @@ In [twelve controlled runs](contexts/prefix/attention.md), two eager repeats div
 
 [Reproduction instructions](replay_followup.md) · [Attention audit log](contexts/prefix/audit303.log)
 
-## Reproduce the RTX A6000 experiments
+</details>
 
-From a fresh checkout, rebuild the published reports and verify the tracked checksums with Python 3.10+ and the standard library. This step uses no GPU or training downloads.
-
-```sh
-git clone https://github.com/FalinGeorgiy/AdaptiveLM-Correction.git
-cd AdaptiveLM-Correction
-python3 verify_reports.py
-```
-
-For GPU runs, the recorded environment used PyTorch 2.6.0 with CUDA 12.4, NumPy 2.2.2 and BF16 autocast. The commands below download public source archives and train models. Run each in a fresh directory so generated checkpoints stay separate.
-
-```sh
-export PYTHONPATH="$PWD${PYTHONPATH:+:$PYTHONPATH}"
-mkdir -p reproduction
-# Run each selective comparison in a fresh directory
-export CUBLAS_WORKSPACE_CONFIG=:4096:8
-(mkdir reproduction/byte && cd reproduction/byte && python3 -Bu -m selective_train small 171137 > run.log)
-(mkdir reproduction/code && cd reproduction/code && python3 -Bu -m selective_train tokens 171137 > run.log)
-(mkdir reproduction/experts && cd reproduction/experts && python3 -Bu -m moe_train > run.log)
-# One 100.66M-token paired seed on RTX 6000 Ada
-(mkdir reproduction/tall && cd reproduction/tall && python3 -Bu -m tall_train 137873 > run.log)
-unset CUBLAS_WORKSPACE_CONFIG
-# Six depth schedules on one paired seed at 1.4M
-(mkdir reproduction/prefix-118043 && cd reproduction/prefix-118043 && python3 -Bu -m prefix_train 118043 > run.log)
-# Short comparisons at 1.4M, 114M and 303M
-(mkdir reproduction/compact && cd reproduction/compact && python3 -Bu -m replay_scale compact > run.log)
-# Separate 1B comparison
-(mkdir reproduction/large && cd reproduction/large && python3 -Bu -m replay_scale large > run.log)
-```
-
-[Other seeds and depth schedules](replay_depth.md) · [Train on local files](BENCHMARKS.md#train-on-local-files) · [All benchmarks](BENCHMARKS.md) · [Contributing](CONTRIBUTING.md)
+<details>
+<summary>Ten depth schedules and 50.33 million byte predictions</summary>
 
 ## Ten depth policies with CUDA Graphs
 
@@ -177,6 +199,11 @@ Full depth led four at equal steps from step 768 through the end on each seed. A
 The [four fixed depths](contexts/small/depths.md) share starting weights and the same C/C++ stream. Only 12 blocks met the joint development target of 1.65 BPB and 69% accuracy. The verified checkpoint took 210.12 seconds. Four blocks led at the end of the common clock window. These are prefixes at one width, with no independent per-depth tuning yet.
 
 [Paired probes](contexts/small/forks.md) compared staying with activating the next blocks at three common states. All short and longer decisions favored staying. An always-stay rule would have matched them. The diagnostic took 62.06 seconds in probes alone. No test scores were used. See the [design](small_protocol.md), [timing calculation](contexts/small/budget.md) and [replication plan](small_search.md).
+
+</details>
+
+<details>
+<summary>Delayed activation at 114M and 303M, including the 8,192-step study</summary>
 
 ## Automatic activation over 8,192 steps
 
@@ -256,6 +283,8 @@ python depth_report.py reproduction/depth
 
 For your own data, follow the [local training guide](BENCHMARKS.md#train-on-local-files). To verify the archived measurements without a GPU, run `python3 verify_reports.py` with Python 3.10 or later. It checks hashes and rebuilds the published reports.
 
+</details>
+
 ## Earlier experiments
 
 The PyTorch depth studies above use a shared initialization. The earlier MLX experiments investigate statistical initialization from byte counts and expanding the width of a trained network.
@@ -276,8 +305,8 @@ The PyTorch depth studies above use a shared initialization. The earlier MLX exp
 For local experiments, use Python 3.12 on Apple silicon or a compatible [MLX CUDA environment](https://ml-explore.github.io/mlx/build/html/install.html#cuda). The following example downloads the public Lua and fmt archives and checks their hashes. Skip the download if you already have three distinct sets of files.
 
 ```sh
-gh repo clone FalinGeorgiy/AdaptiveLM-Correction
-cd AdaptiveLM-Correction
+gh repo clone FalinGeorgiy/FLM
+cd FLM
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt

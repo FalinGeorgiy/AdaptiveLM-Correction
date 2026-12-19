@@ -1,4 +1,4 @@
-# Contributing to AdaptiveLM-Correction
+# Contributing to FLM
 
 The most useful additions are reproductions on new hardware, independent corpora, simpler controls and improvements that reduce time to a fixed validation target. A well-documented negative result is welcome.
 
